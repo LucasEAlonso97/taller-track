@@ -2,7 +2,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   useEffect,
-  useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -23,6 +23,7 @@ import {
   updateRepairOrderStatus,
   updateRepairQuote,
   updateRepairQuoteStatus,
+  type RepairOrdersQuery,
 } from '../services/repair-orders';
 
 import type { Device } from '../types/device';
@@ -35,7 +36,6 @@ import type {
 } from '../types/repair-order';
 
 import type { RepairFilter } from '../types/repair-filter';
-import { isStale } from '../utils/repair-activity';
 
 const initialForm: CreateRepairOrderInput = {
   deviceId: '',
@@ -84,6 +84,8 @@ export function RepairOrdersPanel({
   initialFilter = 'ALL',
   canDelete = false,
 }: RepairOrdersPanelProps) {
+  const listRef = useRef<HTMLElement>(null);
+
   const [orders, setOrders] =
     useState<RepairOrder[]>([]);
 
@@ -95,8 +97,21 @@ export function RepairOrdersPanel({
       initialForm,
     );
 
-  const [statusFilter, setStatusFilter] =
-    useState<RepairFilter>(initialFilter);
+  const [query, setQuery] =
+    useState<RepairOrdersQuery>({
+      page: 1,
+      filter: initialFilter,
+      search: '',
+    });
+
+  const [list, setList] = useState({
+    total: 0,
+    overallTotal: 0,
+    pageSize: 1,
+  });
+
+  const [reloadKey, setReloadKey] =
+    useState(0);
 
   const [search, setSearch] =
     useState('');
@@ -146,8 +161,6 @@ export function RepairOrdersPanel({
     setRespondingQuoteId,
   ] = useState<string | null>(null);
 
-  const [now, setNow] = useState(0);
-
   const [loading, setLoading] =
     useState(true);
 
@@ -177,124 +190,122 @@ export function RepairOrdersPanel({
     setDeletingOrderId,
   ] = useState<string | null>(null);
 
+  const totalPages = Math.max(
+    1,
+    Math.ceil(list.total / list.pageSize),
+  );
+
+  // Los cambios que pueden mover una orden de filtro
+  // vuelven a pedir la página.
+  const reloadOrders = (): void => {
+    setReloadKey((current) => current + 1);
+  };
+
   useEffect(() => {
-    const loadData =
+    let cancelled = false;
+
+    const loadOrders =
       async (): Promise<void> => {
         try {
+          const { items, ...data } =
+            await getRepairOrders(query);
+
+          if (cancelled) {
+            return;
+          }
+
+          const lastPage = Math.max(
+            1,
+            Math.ceil(
+              data.total / data.pageSize,
+            ),
+          );
+
+          // Por ejemplo, al borrar la única orden
+          // de la última página.
+          if (query.page > lastPage) {
+            setQuery((current) => ({
+              ...current,
+              page: lastPage,
+            }));
+
+            return;
+          }
+
+          setOrders(items);
+          setList(data);
           setError(null);
+          setLoading(false);
+        } catch (error) {
+          if (!cancelled) {
+            setError(
+              error instanceof Error
+                ? error.message
+                : 'No se pudieron cargar las reparaciones.',
+            );
 
-          const [
-            ordersData,
-            devicesData,
-          ] = await Promise.all([
-            getRepairOrders(),
-            getDevices(),
-          ]);
+            setLoading(false);
+          }
+        }
+      };
 
-          setOrders(ordersData);
-          setNow(Date.now());
-          setDevices(devicesData);
+    void loadOrders();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [query, reloadKey]);
+
+  useEffect(() => {
+    const loadDevices =
+      async (): Promise<void> => {
+        try {
+          setDevices(await getDevices());
         } catch (error) {
           setError(
             error instanceof Error
               ? error.message
-              : 'No se pudieron cargar los datos.',
+              : 'No se pudieron cargar los equipos.',
           );
-        } finally {
-          setLoading(false);
         }
       };
 
-    void loadData();
+    void loadDevices();
   }, []);
 
-  const filteredOrders = useMemo(() => {
-    const query = search
-      .trim()
-      .toLowerCase();
+  // Espera a que se deje de escribir para buscar.
+  useEffect(() => {
+    const timeout = window.setTimeout(() => {
+      const nextSearch = search.trim();
 
-    const closedStatuses: RepairStatus[] = [
-      'DELIVERED',
-      'CANCELLED',
-      'UNREPAIRED',
-    ];
-
-    return orders.filter((order) => {
-      let matchesFilter = true;
-
-      if (statusFilter === 'OVERDUE') {
-        const isActive =
-          !closedStatuses.includes(
-            order.status,
-          );
-
-        const isOverdue =
-          order.estimatedCompletionDate !==
-            null &&
-          new Date(
-            order.estimatedCompletionDate,
-          ).getTime() < now;
-
-        matchesFilter =
-          isActive && isOverdue;
-      } else if (
-        statusFilter === 'STALE'
-      ) {
-        const isActive =
-          !closedStatuses.includes(
-            order.status,
-          );
-
-        matchesFilter =
-          isActive &&
-          isStale(order, now);
-      } else if (
-        statusFilter !== 'ALL'
-      ) {
-        matchesFilter =
-          order.status === statusFilter;
-      }
-
-      if (!matchesFilter) {
-        return false;
-      }
-
-      if (!query) {
-        return true;
-      }
-
-      const clientName =
-        `${order.device.client.firstName} ${order.device.client.lastName}`.toLowerCase();
-
-      const deviceName =
-        `${order.device.brand} ${order.device.model}`.toLowerCase();
-
-      const diagnosisMatches =
-        order.diagnosis
-          ?.toLowerCase()
-          .includes(query) ?? false;
-
-      return (
-        order.code
-          .toLowerCase()
-          .includes(query) ||
-        clientName.includes(query) ||
-        deviceName.includes(query) ||
-        order.device.type
-          .toLowerCase()
-          .includes(query) ||
-        order.reportedIssue
-          .toLowerCase()
-          .includes(query) ||
-        diagnosisMatches
+      setQuery((current) =>
+        current.search === nextSearch
+          ? current
+          : {
+              ...current,
+              search: nextSearch,
+              page: 1,
+            },
       );
+    }, 300);
+
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [search]);
+
+  const handlePageChange = (
+    page: number,
+  ): void => {
+    setQuery((current) => ({
+      ...current,
+      page,
+    }));
+
+    listRef.current?.scrollIntoView({
+      block: 'start',
     });
-  }, [
-    orders,
-    statusFilter,
-    search,
-    now,
-  ]);
+  };
 
   const handlePhotoDeleted = (
   orderId: string,
@@ -355,8 +366,7 @@ export function RepairOrdersPanel({
       setSaving(true);
       setError(null);
 
-      const newOrder =
-        await createRepairOrder({
+      await createRepairOrder({
           deviceId: form.deviceId,
 
           reportedIssue:
@@ -370,10 +380,10 @@ export function RepairOrdersPanel({
               : undefined,
         });
 
-      setOrders((current) => [
-        newOrder,
+      setQuery((current) => ({
         ...current,
-      ]);
+        page: 1,
+      }));
 
       setForm(initialForm);
     } catch (error) {
@@ -408,6 +418,7 @@ export function RepairOrdersPanel({
             : order,
         ),
       );
+      reloadOrders();
     } catch (error) {
       setError(
         error instanceof Error
@@ -547,6 +558,7 @@ export function RepairOrdersPanel({
             : order,
         ),
       );
+      reloadOrders();
 
       setEditingQuoteId(null);
       setQuoteAmountDraft('');
@@ -583,6 +595,7 @@ export function RepairOrdersPanel({
             : order,
         ),
       );
+      reloadOrders();
     } catch (error) {
       setError(
         error instanceof Error
@@ -616,6 +629,7 @@ export function RepairOrdersPanel({
               order.id !== orderId,
           ),
         );
+        reloadOrders();
 
         if (
           expandedOrderId === orderId
@@ -689,7 +703,7 @@ export function RepairOrdersPanel({
 
         <div className="client-counter">
           <strong>
-            {orders.length}
+            {list.overallTotal}
           </strong>
 
           <span>
@@ -801,7 +815,8 @@ export function RepairOrdersPanel({
           </form>
         </section>
 
-        <section className="panel">
+        <section
+          ref={listRef} className="panel">
           <div className="panel-header repair-panel-header">
             <div>
               <span className="panel-label">
@@ -815,12 +830,18 @@ export function RepairOrdersPanel({
 
             <select
               className="status-filter"
-              value={statusFilter}
+              value={query.filter}
               onChange={(event) =>
-                setStatusFilter(
-                  event.target
-                    .value as RepairFilter,
-                )
+                {
+                const filter = event.target
+                  .value as RepairFilter;
+
+                setQuery((current) => ({
+                  ...current,
+                  filter,
+                  page: 1,
+                }));
+              }
               }
             >
               <option value="ALL">
@@ -853,7 +874,7 @@ export function RepairOrdersPanel({
           </div>
 
           {!loading &&
-            orders.length > 0 && (
+            list.overallTotal > 0 && (
               <SearchInput
                 value={search}
                 onChange={setSearch}
@@ -863,9 +884,8 @@ export function RepairOrdersPanel({
 
           {!loading && (
             <p className="repair-results">
-              {filteredOrders.length}{' '}
-              {filteredOrders.length ===
-              1
+              {list.total}{' '}
+              {list.total === 1
                 ? 'orden'
                 : 'órdenes'}
             </p>
@@ -878,7 +898,7 @@ export function RepairOrdersPanel({
           )}
 
           {!loading &&
-            orders.length === 0 && (
+            list.overallTotal === 0 && (
               <p className="empty-state">
                 Todavía no hay
                 reparaciones registradas.
@@ -886,9 +906,8 @@ export function RepairOrdersPanel({
             )}
 
           {!loading &&
-            orders.length > 0 &&
-            filteredOrders.length ===
-              0 && (
+            list.overallTotal > 0 &&
+            orders.length === 0 && (
               <p className="empty-state">
                 No encontramos
                 reparaciones con los
@@ -897,10 +916,10 @@ export function RepairOrdersPanel({
             )}
 
           {!loading &&
-            filteredOrders.length >
+            orders.length >
               0 && (
               <div className="repair-list">
-                {filteredOrders.map(
+                {orders.map(
                   (order) => {
                     const isHistoryOpen =
                       expandedOrderId ===
@@ -1653,6 +1672,46 @@ export function RepairOrdersPanel({
                 )}
               </div>
             )}
+
+          {!loading && totalPages > 1 && (
+            <nav
+              className="pagination"
+              aria-label="Páginas de reparaciones"
+            >
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={query.page <= 1}
+                onClick={() =>
+                  handlePageChange(
+                    query.page - 1,
+                  )
+                }
+              >
+                Anterior
+              </button>
+
+              <span>
+                Página {query.page} de{' '}
+                {totalPages}
+              </span>
+
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={
+                  query.page >= totalPages
+                }
+                onClick={() =>
+                  handlePageChange(
+                    query.page + 1,
+                  )
+                }
+              >
+                Siguiente
+              </button>
+            </nav>
+          )}
         </section>
       </div>
 

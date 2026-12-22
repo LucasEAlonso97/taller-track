@@ -8,6 +8,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
   StreamableFile,
   UploadedFiles,
@@ -27,6 +28,8 @@ import type { AuthenticatedRequest } from '../auth/guards/auth.guard';
 import { CreateRepairNoteDto } from './dto/create-repair-note.dto';
 
 import { CreateRepairOrderDto } from './dto/create-repair-order.dto';
+
+import { FindRepairOrdersDto } from './dto/find-repair-orders.dto';
 
 import { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
@@ -53,8 +56,17 @@ export class RepairOrdersController {
   }
 
   @Get()
-  findAll() {
-    return this.repairOrdersService.findAll();
+  findAll(
+    @Query()
+    query: FindRepairOrdersDto,
+  ) {
+    return this.repairOrdersService.findAll(query);
+  }
+
+  // Tiene que ir antes de ':id'.
+  @Get('summary')
+  getSummary() {
+    return this.repairOrdersService.getSummary();
   }
 
   @Get(':id')

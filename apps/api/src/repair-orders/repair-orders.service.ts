@@ -19,6 +19,11 @@ import { CloudinaryService } from '../storage/cloudinary.service';
 
 import type { CreateRepairOrderDto } from './dto/create-repair-order.dto';
 
+import type {
+  FindRepairOrdersDto,
+  RepairFilter,
+} from './dto/find-repair-orders.dto';
+
 import type { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
 import type { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
@@ -26,6 +31,12 @@ import type { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto
 import type { UpdateRepairQuoteDto } from './dto/update-repair-quote.dto';
 
 import type { UpdateRepairStatusDto } from './dto/update-repair-status.dto';
+
+import {
+  activeOrders,
+  buildFilterWhere,
+  buildSearchWhere,
+} from './repair-orders.filters';
 
 @Injectable()
 export class RepairOrdersService {
@@ -243,14 +254,84 @@ export class RepairOrdersService {
     });
   }
 
-  findAll() {
-    return this.prisma.repairOrder.findMany({
-      include: this.fullOrderInclude,
+  async findAll({ page, pageSize, filter, search }: FindRepairOrdersDto) {
+    const where = {
+      AND: [buildFilterWhere(filter, new Date()), buildSearchWhere(search)],
+    };
 
-      orderBy: {
-        createdAt: 'desc',
-      },
-    });
+    const [items, total, overallTotal] = await Promise.all([
+      this.prisma.repairOrder.findMany({
+        where,
+
+        include: this.fullOrderInclude,
+
+        // El id desempata para que ninguna orden se repita entre páginas.
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+
+      this.prisma.repairOrder.count({ where }),
+      this.prisma.repairOrder.count(),
+    ]);
+
+    return { items, total, overallTotal, page, pageSize };
+  }
+
+  async getSummary() {
+    const now = new Date();
+
+    const countBy = (filter: RepairFilter) =>
+      this.prisma.repairOrder.count({
+        where: buildFilterWhere(filter, now),
+      });
+
+    const [
+      clients,
+      devices,
+      total,
+      active,
+      waitingApproval,
+      readyForPickup,
+      overdue,
+      stale,
+      recentOrders,
+    ] = await Promise.all([
+      this.prisma.client.count(),
+      this.prisma.device.count(),
+      this.prisma.repairOrder.count(),
+      this.prisma.repairOrder.count({ where: activeOrders }),
+      countBy('WAITING_APPROVAL'),
+      countBy('READY_FOR_PICKUP'),
+      countBy('OVERDUE'),
+      countBy('STALE'),
+
+      this.prisma.repairOrder.findMany({
+        select: {
+          id: true,
+          code: true,
+          status: true,
+          device: { select: { brand: true, model: true } },
+        },
+
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+
+        take: 5,
+      }),
+    ]);
+
+    return {
+      clients,
+      devices,
+      total,
+      active,
+      waitingApproval,
+      readyForPickup,
+      overdue,
+      stale,
+      recentOrders,
+    };
   }
 
   async addPhotos(
