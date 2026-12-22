@@ -37,14 +37,20 @@ export function getStoredUser():
   }
 }
 
-export function saveSession(
+export function saveAccessToken(
   accessToken: string,
-  user: AuthUser,
 ): void {
   localStorage.setItem(
     TOKEN_KEY,
     accessToken,
   );
+}
+
+export function saveSession(
+  accessToken: string,
+  user: AuthUser,
+): void {
+  saveAccessToken(accessToken);
 
   localStorage.setItem(
     USER_KEY,

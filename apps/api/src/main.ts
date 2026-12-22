@@ -26,6 +26,8 @@ async function bootstrap(): Promise<void> {
       whitelist: true,
       forbidNonWhitelisted: true,
       transform: true,
+      // Un solo mensaje por campo.
+      stopAtFirstError: true,
     }),
   );
 

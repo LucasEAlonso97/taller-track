@@ -43,6 +43,9 @@ const initialForm: CreateRepairOrderInput = {
   estimatedCompletionDate: '',
 };
 
+// Mismo límite que valida la API.
+const MAX_QUOTE_AMOUNT = 2_147_483_647;
+
 const statusLabels: Record<
   RepairStatus,
   string
@@ -513,10 +516,11 @@ export function RepairOrdersPanel({
 
     if (
       !Number.isInteger(amount) ||
-      amount <= 0
+      amount <= 0 ||
+      amount > MAX_QUOTE_AMOUNT
     ) {
       setError(
-        'El presupuesto debe ser un monto entero mayor a 0.',
+        'El presupuesto debe ser un monto entero entre $1 y $2.147.483.647.',
       );
       return;
     }

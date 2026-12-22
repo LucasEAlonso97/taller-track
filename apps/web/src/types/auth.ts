@@ -21,4 +21,5 @@ export interface ChangePasswordInput {
 
 export interface ChangePasswordResponse {
   message: string;
+  accessToken: string;
 }

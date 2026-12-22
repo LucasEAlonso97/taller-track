@@ -1,28 +1,46 @@
 import {
   IsEmail,
+  IsNotEmpty,
   IsOptional,
   IsString,
   MaxLength,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
 
+// A diferencia de IsOptional, rechaza null: se pueden omitir,
+// pero no borrar.
+const isPresent = (
+  _dto: unknown,
+  value: unknown,
+): boolean => value !== undefined;
+
 export class UpdateClientDto {
-  @IsOptional()
+  @ValidateIf(isPresent)
   @IsString()
   @MinLength(2)
   @MaxLength(80)
+  @IsNotEmpty({
+    message: 'El nombre es obligatorio.',
+  })
   firstName?: string;
 
-  @IsOptional()
+  @ValidateIf(isPresent)
   @IsString()
   @MinLength(2)
   @MaxLength(80)
+  @IsNotEmpty({
+    message: 'El apellido es obligatorio.',
+  })
   lastName?: string;
 
-  @IsOptional()
+  @ValidateIf(isPresent)
   @IsString()
   @MinLength(6)
   @MaxLength(30)
+  @IsNotEmpty({
+    message: 'El teléfono es obligatorio.',
+  })
   phone?: string;
 
   @IsOptional()

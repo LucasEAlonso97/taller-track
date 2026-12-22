@@ -97,8 +97,21 @@ export async function updateClient(
   );
 
   if (!response.ok) {
+    const data = (await response
+      .json()
+      .catch(() => null)) as {
+      message?: string | string[];
+    } | null;
+
+    const message = Array.isArray(
+      data?.message,
+    )
+      ? data.message.join(', ')
+      : data?.message;
+
     throw new Error(
-      'No se pudo actualizar el cliente',
+      message ??
+        'No se pudo actualizar el cliente',
     );
   }
 

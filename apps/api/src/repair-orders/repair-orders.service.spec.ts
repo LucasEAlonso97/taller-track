@@ -684,6 +684,29 @@ describe('RepairOrdersService', () => {
     );
   });
 
+  describe('addPhotos', () => {
+    it.each([
+      ['undefined', undefined],
+      ['an empty list', []],
+    ])(
+      'rejects an upload when files is %s',
+      async (_case, files) => {
+        await expect(
+          service.addPhotos(
+            'repair-1',
+            files,
+          ),
+        ).rejects.toThrow(
+          'Tenés que seleccionar al menos una foto.',
+        );
+
+        expect(
+          cloudinaryMock.uploadImage,
+        ).not.toHaveBeenCalled();
+      },
+    );
+  });
+
   describe('closed orders', () => {
     it.each([
       RepairStatus.DELIVERED,
