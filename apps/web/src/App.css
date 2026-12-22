@@ -1562,9 +1562,8 @@
 }
 
 .receipt-divider {
-  height: 1px;
   margin: 28px 0;
-  background: #e5e7eb;
+  border-top: 1px solid #e5e7eb;
 }
 
 .receipt-section {
@@ -1689,9 +1688,9 @@
 
 .signature-line {
   display: block;
-  height: 1px;
   margin-bottom: 8px;
-  background: #9ca3af;
+  /* Borde y no fondo: los navegadores no imprimen los fondos. */
+  border-top: 1px solid #9ca3af;
 }
 
 .signature-box strong {
@@ -3118,5 +3117,119 @@ a.secondary-button {
   .sidebar-logout {
     width: auto;
     color: #d1d5db;
+  }
+}
+
+.receipt-detail + .receipt-grid {
+  margin-top: 18px;
+}
+
+.receipt-detail p {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Al imprimir el comprobante sale solo el papel: sin menú,
+   sin la pantalla de atrás y sin botones. */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  :root:has(.receipt-overlay),
+  .app-shell:has(.receipt-overlay) {
+    background: #ffffff;
+  }
+
+  .app-shell:has(.receipt-overlay) {
+    display: block;
+    min-height: 0;
+  }
+
+  .app-shell:has(.receipt-overlay) > .sidebar,
+  .content > :not(.receipt-overlay):has(~ .receipt-overlay),
+  .receipt-actions {
+    display: none;
+  }
+
+  .content:has(> .receipt-overlay) {
+    padding: 0;
+  }
+
+  .receipt-overlay {
+    position: static;
+    overflow: visible;
+    padding: 0;
+    background: none;
+  }
+
+  .repair-receipt {
+    width: 100%;
+    padding: 0;
+    border-radius: 0;
+    font-size: 13px;
+  }
+
+  .receipt-header,
+  .receipt-tracking-section {
+    flex-direction: row;
+  }
+
+  .receipt-header h1 {
+    font-size: 24px;
+  }
+
+  .receipt-order-code {
+    align-items: flex-end;
+  }
+
+  .receipt-divider {
+    margin: 14px 0 0;
+  }
+
+  .receipt-section {
+    padding: 14px 0;
+  }
+
+  .receipt-section h2 {
+    margin-bottom: 10px;
+    font-size: 15px;
+  }
+
+  .receipt-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 20px;
+  }
+
+  .receipt-detail,
+  .receipt-detail + .receipt-grid {
+    margin-top: 10px;
+  }
+
+  .receipt-tracking-section {
+    padding: 14px 0;
+  }
+
+  .receipt-tracking-section .tracking-qr {
+    flex-shrink: 0;
+    margin-top: 0;
+  }
+
+  .receipt-tracking-section .tracking-qr img {
+    width: 110px;
+    height: 110px;
+  }
+
+  .receipt-signatures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 60px;
+    margin: 56px 0 20px;
+  }
+
+  .receipt-tracking-section,
+  .receipt-signatures,
+  .receipt-footer {
+    break-inside: avoid;
   }
 }
