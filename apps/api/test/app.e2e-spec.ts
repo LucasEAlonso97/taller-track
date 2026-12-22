@@ -11,6 +11,9 @@ interface CreatedOrder {
   code: string;
   status: string;
   trackingToken: string;
+  deviceId: string;
+  estimatedCompletionDate: string | null;
+  statusHistory: { changedBy: { name: string } | null }[];
   deliveredAt: string | null;
 }
 
@@ -139,6 +142,124 @@ describe('TallerTrack (e2e)', () => {
     expect(JSON.stringify(response.body)).not.toMatch(/Ana|Paz|2345/);
   });
 
+  it('cambia y quita la fecha estimada, y el cliente la ve', async () => {
+    const order = await createOrder('Espera un repuesto');
+    const date = '2030-01-15T15:00:00.000Z';
+
+    const setDate = (estimatedCompletionDate: unknown) =>
+      send('patch', `/repair-orders/${order.id}/estimated-date`, {
+        estimatedCompletionDate,
+      });
+
+    const trackedDate = async () => {
+      const response = await http().get(`/api/tracking/${order.trackingToken}`);
+
+      return (response.body as CreatedOrder).estimatedCompletionDate;
+    };
+
+    await setDate(date).expect(200);
+    expect(await trackedDate()).toBe(date);
+
+    await setDate('2030-02-31').expect(400);
+    await setDate(undefined).expect(400);
+    expect(await trackedDate()).toBe(date);
+
+    await setDate(null).expect(200);
+    expect(await trackedDate()).toBeNull();
+  });
+
+  it('edita un equipo aunque tenga órdenes', async () => {
+    const order = await createOrder('Teclado roto');
+
+    const edit = (body: object) =>
+      send('patch', `/devices/${order.deviceId}`, body);
+
+    const response = await edit({
+      brand: 'Dell',
+      serialNumber: 'SN-1',
+    }).expect(200);
+
+    expect(response.body).toMatchObject({
+      type: 'Notebook',
+      brand: 'Dell',
+      serialNumber: 'SN-1',
+      client: { firstName: 'Ana' },
+    });
+
+    const cleared = await edit({ serialNumber: null }).expect(200);
+    expect(cleared.body).toMatchObject({ brand: 'Dell', serialNumber: null });
+
+    await edit({ brand: null }).expect(400);
+    await edit({ clientId: order.deviceId }).expect(400);
+    await send('patch', `/devices/${order.id}`, { brand: 'HP' }).expect(404);
+  });
+
+  it('registra quién recibió el equipo', async () => {
+    const order = await createOrder('No carga');
+
+    expect(order.statusHistory).toHaveLength(1);
+    expect(order.statusHistory[0].changedBy?.name).toBe('Admin');
+  });
+
+  it('rechaza textos en blanco y quita espacios sobrantes', async () => {
+    const client = { firstName: 'Eva', lastName: 'Luna', phone: '1123456789' };
+
+    const messages = async (body: object) =>
+      (
+        (await send('post', '/clients', body).expect(400)).body as {
+          message: string[];
+        }
+      ).message;
+
+    expect(await messages({ ...client, firstName: '   ' })).toEqual([
+      'El nombre es obligatorio.',
+    ]);
+    expect(await messages({ lastName: ' L ', phone: '      ' })).toEqual([
+      'El nombre es obligatorio.',
+      'El apellido debe tener al menos 2 caracteres.',
+      'El teléfono es obligatorio.',
+    ]);
+
+    const created = await send('post', '/clients', {
+      ...client,
+      firstName: '  Eva ',
+      email: ' eva@ejemplo.com ',
+      notes: '   ',
+    }).expect(201);
+
+    expect(created.body).toMatchObject({
+      firstName: 'Eva',
+      email: 'eva@ejemplo.com',
+      notes: null,
+    });
+
+    const order = await createOrder('Sin sonido');
+
+    await send('patch', `/devices/${order.deviceId}`, { brand: '  ' }).expect(
+      400,
+    );
+    await send('post', `/repair-orders/${order.id}/notes`, {
+      content: '   ',
+    }).expect(400);
+  });
+
+  it('avisa en español cuando una foto es muy pesada', async () => {
+    const order = await createOrder('Con foto');
+
+    const response = await http()
+      .post(`/api/repair-orders/${order.id}/photos`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('files', Buffer.alloc(5 * 1024 * 1024 + 1), {
+        filename: 'foto.jpg',
+        contentType: 'image/jpeg',
+      })
+      .expect(413);
+
+    expect(response.body).toMatchObject({
+      message: 'Cada foto puede pesar como máximo 5 MB.',
+    });
+  });
+
   describe('listado de órdenes', () => {
     interface OrderList {
       items: CreatedOrder[];
@@ -242,6 +363,11 @@ describe('TallerTrack (e2e)', () => {
 
       expect(await ids('STALE')).toEqual([stale.id]);
       expect(await ids('OVERDUE')).toEqual([overdue.id]);
+
+      await send('patch', `/repair-orders/${overdue.id}/status`, {
+        status: 'READY_FOR_PICKUP',
+      }).expect(200);
+      expect(await ids('OVERDUE')).toEqual([]);
       expect(await ids('DELIVERED')).toEqual([delivered.id]);
 
       const summary = await http()
@@ -255,8 +381,8 @@ describe('TallerTrack (e2e)', () => {
         total: 6,
         active: 5,
         waitingApproval: 1,
-        readyForPickup: 0,
-        overdue: 1,
+        readyForPickup: 1,
+        overdue: 0,
         stale: 1,
       });
       expect(

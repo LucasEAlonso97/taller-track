@@ -23,3 +23,13 @@ export interface CreateDeviceInput {
   initialCondition?: string;
   clientId: string;
 }
+
+export type UpdateDeviceInput = Pick<
+  Device,
+  | 'type'
+  | 'brand'
+  | 'model'
+  | 'serialNumber'
+  | 'accessories'
+  | 'initialCondition'
+>;

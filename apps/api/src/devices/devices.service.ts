@@ -7,6 +7,7 @@ import {
 import { PrismaService } from '../database/prisma.service';
 
 import type { CreateDeviceDto } from './dto/create-device.dto';
+import type { UpdateDeviceDto } from './dto/update-device.dto';
 
 @Injectable()
 export class DevicesService {
@@ -72,6 +73,22 @@ export class DevicesService {
     }
 
     return device;
+  }
+
+  async update(id: string, updateDeviceDto: UpdateDeviceDto) {
+    await this.findOne(id);
+
+    return this.prisma.device.update({
+      where: {
+        id,
+      },
+
+      data: updateDeviceDto,
+
+      include: {
+        client: true,
+      },
+    });
   }
 
   async remove(id: string) {

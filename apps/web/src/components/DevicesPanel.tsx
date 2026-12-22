@@ -3,6 +3,7 @@ import {
   type FormEvent,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 
@@ -13,6 +14,7 @@ import {
   createDevice,
   deleteDevice,
   getDevices,
+  updateDevice,
 } from '../services/devices';
 
 import { getClients } from '../services/clients';
@@ -51,6 +53,13 @@ export function DevicesPanel({
     useState<CreateDeviceInput>(
       initialForm,
     );
+
+  const [
+    editingDevice,
+    setEditingDevice,
+  ] = useState<Device | null>(null);
+
+  const formRef = useRef<HTMLElement>(null);
 
   const [search, setSearch] =
     useState('');
@@ -158,6 +167,36 @@ export function DevicesPanel({
     }));
   };
 
+  const handleEditDevice = (
+    device: Device,
+  ): void => {
+    setEditingDevice(device);
+    setError(null);
+
+    setForm({
+      type: device.type,
+      brand: device.brand,
+      model: device.model,
+      serialNumber:
+        device.serialNumber ?? '',
+      accessories:
+        device.accessories ?? '',
+      initialCondition:
+        device.initialCondition ?? '',
+      clientId: device.clientId,
+    });
+
+    formRef.current?.scrollIntoView({
+      block: 'start',
+    });
+  };
+
+  const handleCancelEdit = (): void => {
+    setEditingDevice(null);
+    setForm(initialForm);
+    setError(null);
+  };
+
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
   ): Promise<void> => {
@@ -166,6 +205,38 @@ export function DevicesPanel({
     try {
       setSaving(true);
       setError(null);
+
+      if (editingDevice) {
+        const updatedDevice =
+          await updateDevice(
+            editingDevice.id,
+            {
+              type: form.type,
+              brand: form.brand,
+              model: form.model,
+              serialNumber:
+                form.serialNumber || null,
+              accessories:
+                form.accessories || null,
+              initialCondition:
+                form.initialCondition ||
+                null,
+            },
+          );
+
+        setDevices((current) =>
+          current.map((device) =>
+            device.id === updatedDevice.id
+              ? updatedDevice
+              : device,
+          ),
+        );
+
+        setEditingDevice(null);
+        setForm(initialForm);
+
+        return;
+      }
 
       const newDevice =
         await createDevice({
@@ -197,7 +268,7 @@ export function DevicesPanel({
       setError(
         error instanceof Error
           ? error.message
-          : 'No se pudo registrar el equipo.',
+          : 'No se pudo guardar el equipo.',
       );
     } finally {
       setSaving(false);
@@ -229,6 +300,12 @@ export function DevicesPanel({
               deviceId,
           ),
         );
+
+        if (
+          editingDevice?.id === deviceId
+        ) {
+          handleCancelEdit();
+        }
 
         setDeviceToDelete(null);
       } catch (error) {
@@ -282,15 +359,22 @@ export function DevicesPanel({
       )}
 
       <div className="dashboard-grid">
-        <section className="panel">
+        <section
+          ref={formRef}
+          className="panel"
+        >
           <div className="panel-header">
             <div>
               <span className="panel-label">
-                Nuevo registro
+                {editingDevice
+                  ? 'Edición'
+                  : 'Nuevo registro'}
               </span>
 
               <h3>
-                Agregar equipo
+                {editingDevice
+                  ? 'Editar equipo'
+                  : 'Agregar equipo'}
               </h3>
             </div>
           </div>
@@ -317,6 +401,9 @@ export function DevicesPanel({
                     handleChange
                   }
                   required
+                  disabled={
+                    editingDevice !== null
+                  }
                 >
                   <option value="">
                     Seleccionar cliente
@@ -460,9 +547,22 @@ export function DevicesPanel({
                 disabled={saving}
               >
                 {saving
-                  ? 'Registrando...'
-                  : 'Registrar equipo'}
+                  ? 'Guardando...'
+                  : editingDevice
+                    ? 'Guardar cambios'
+                    : 'Registrar equipo'}
               </button>
+
+              {editingDevice && (
+                <button
+                  className="secondary-button"
+                  type="button"
+                  disabled={saving}
+                  onClick={handleCancelEdit}
+                >
+                  Cancelar
+                </button>
+              )}
             </form>
           )}
         </section>
@@ -600,6 +700,18 @@ export function DevicesPanel({
                           </p>
                         </div>
                       )}
+
+                      <button
+                        type="button"
+                        className="secondary-button device-edit-button"
+                        onClick={() =>
+                          handleEditDevice(
+                            device,
+                          )
+                        }
+                      >
+                        Editar
+                      </button>
 
                       {canDelete && (
                         <div className="repair-danger-zone">

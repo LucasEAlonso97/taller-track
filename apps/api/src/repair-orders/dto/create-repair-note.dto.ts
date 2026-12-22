@@ -1,8 +1,6 @@
-import { IsString, MaxLength, MinLength } from 'class-validator';
+import { RequiredText } from '../../common/text.decorators';
 
 export class CreateRepairNoteDto {
-  @IsString()
-  @MinLength(1)
-  @MaxLength(2000)
+  @RequiredText({ name: 'La nota', feminine: true, max: 2000 })
   content!: string;
 }

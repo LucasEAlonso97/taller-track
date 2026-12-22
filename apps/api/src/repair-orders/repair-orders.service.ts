@@ -24,6 +24,8 @@ import type {
   RepairFilter,
 } from './dto/find-repair-orders.dto';
 
+import type { UpdateEstimatedDateDto } from './dto/update-estimated-date.dto';
+
 import type { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
 import type { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
@@ -202,7 +204,7 @@ export class RepairOrdersService {
     };
   }
 
-  async create(createRepairOrderDto: CreateRepairOrderDto) {
+  async create(createRepairOrderDto: CreateRepairOrderDto, userId: string) {
     const device = await this.prisma.device.findUnique({
       where: {
         id: createRepairOrderDto.deviceId,
@@ -241,6 +243,8 @@ export class RepairOrdersService {
           repairOrderId: repairOrder.id,
 
           status: repairOrder.status,
+
+          changedById: userId,
         },
       });
 
@@ -565,7 +569,7 @@ export class RepairOrdersService {
       data: {
         repairOrderId,
 
-        content: content.trim(),
+        content,
 
         createdById: userId,
       },
@@ -613,6 +617,27 @@ export class RepairOrdersService {
           updateRepairDiagnosisDto.estimatedCompletionDate
             ? new Date(updateRepairDiagnosisDto.estimatedCompletionDate)
             : repairOrder.estimatedCompletionDate,
+      },
+
+      include: this.fullOrderInclude,
+    });
+  }
+
+  async updateEstimatedDate(
+    id: string,
+    { estimatedCompletionDate }: UpdateEstimatedDateDto,
+  ) {
+    await this.findOne(id);
+
+    return this.prisma.repairOrder.update({
+      where: {
+        id,
+      },
+
+      data: {
+        estimatedCompletionDate: estimatedCompletionDate
+          ? new Date(estimatedCompletionDate)
+          : null,
       },
 
       include: this.fullOrderInclude,

@@ -12,6 +12,7 @@ import {
   Req,
   StreamableFile,
   UploadedFiles,
+  UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
 
@@ -31,6 +32,8 @@ import { CreateRepairOrderDto } from './dto/create-repair-order.dto';
 
 import { FindRepairOrdersDto } from './dto/find-repair-orders.dto';
 
+import { UpdateEstimatedDateDto } from './dto/update-estimated-date.dto';
+
 import { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
 import { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
@@ -38,6 +41,8 @@ import { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
 import { UpdateRepairQuoteDto } from './dto/update-repair-quote.dto';
 
 import { UpdateRepairStatusDto } from './dto/update-repair-status.dto';
+
+import { RepairPhotoSizeFilter } from './repair-photo-size.filter';
 
 import { repairPhotoUploadOptions } from './repair-photo-upload.config';
 
@@ -51,8 +56,14 @@ export class RepairOrdersController {
   create(
     @Body()
     createRepairOrderDto: CreateRepairOrderDto,
+
+    @Req()
+    request: AuthenticatedRequest,
   ) {
-    return this.repairOrdersService.create(createRepairOrderDto);
+    return this.repairOrdersService.create(
+      createRepairOrderDto,
+      request.user!.sub,
+    );
   }
 
   @Get()
@@ -113,6 +124,17 @@ export class RepairOrdersController {
     );
   }
 
+  @Patch(':id/estimated-date')
+  updateEstimatedDate(
+    @Param('id', new ParseUUIDPipe())
+    id: string,
+
+    @Body()
+    body: UpdateEstimatedDateDto,
+  ) {
+    return this.repairOrdersService.updateEstimatedDate(id, body);
+  }
+
   @Patch(':id/quote')
   updateQuote(
     @Param('id', new ParseUUIDPipe())
@@ -168,6 +190,7 @@ export class RepairOrdersController {
   }
 
   @Post(':id/photos')
+  @UseFilters(RepairPhotoSizeFilter)
   @UseInterceptors(FilesInterceptor('files', 6, repairPhotoUploadOptions))
   addPhotos(
     @Param('id', new ParseUUIDPipe())

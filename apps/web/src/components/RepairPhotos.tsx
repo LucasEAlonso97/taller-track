@@ -12,6 +12,8 @@ import {
   getRepairPhotoUrl,
 } from '../services/repair-orders';
 
+import { preparePhoto } from '../utils/prepare-photo';
+
 import type {
   RepairOrder,
   RepairPhoto,
@@ -116,10 +118,17 @@ export function RepairPhotos({
         setUploading(true);
         setError(null);
 
+        const photos: File[] = [];
+
+        // De a una, para no llenar la memoria del celular.
+        for (const file of selectedFiles) {
+          photos.push(await preparePhoto(file));
+        }
+
         const updatedOrder =
           await addRepairPhotos(
             repairOrderId,
-            selectedFiles,
+            photos,
           );
 
         onOrderUpdated(

@@ -1,41 +1,25 @@
-import {
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsUUID } from 'class-validator';
+
+import { OptionalText, RequiredText } from '../../common/text.decorators';
 
 export class CreateDeviceDto {
-  @IsString()
-  @MinLength(2)
-  @MaxLength(50)
+  @RequiredText({ name: 'El tipo', min: 2, max: 50 })
   type!: string;
 
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
+  @RequiredText({ name: 'La marca', feminine: true, min: 2, max: 80 })
   brand!: string;
 
-  @IsString()
-  @MinLength(1)
-  @MaxLength(100)
+  @RequiredText({ name: 'El modelo', max: 100 })
   model!: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
-  serialNumber?: string;
+  @OptionalText('El número de serie', 100)
+  serialNumber?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(300)
-  accessories?: string;
+  @OptionalText('El texto de accesorios', 300)
+  accessories?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  initialCondition?: string;
+  @OptionalText('El estado inicial', 500)
+  initialCondition?: string | null;
 
   @IsUUID()
   clientId!: string;

@@ -1,34 +1,23 @@
-import {
-  IsEmail,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsEmail, IsOptional, MaxLength } from 'class-validator';
+
+import { OptionalText, RequiredText, Trim } from '../../common/text.decorators';
 
 export class CreateClientDto {
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
+  @RequiredText({ name: 'El nombre', min: 2, max: 80 })
   firstName!: string;
 
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
+  @RequiredText({ name: 'El apellido', min: 2, max: 80 })
   lastName!: string;
 
-  @IsString()
-  @MinLength(6)
-  @MaxLength(30)
+  @RequiredText({ name: 'El teléfono', min: 6, max: 30 })
   phone!: string;
 
+  @Trim()
   @IsOptional()
-  @IsEmail()
+  @IsEmail({}, { message: 'El email no es válido.' })
   @MaxLength(150)
-  email?: string;
+  email?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  notes?: string;
+  @OptionalText('Las notas', 500)
+  notes?: string | null;
 }

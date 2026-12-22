@@ -1,6 +1,7 @@
 import type {
   CreateDeviceInput,
   Device,
+  UpdateDeviceInput,
 } from '../types/device';
 
 import { apiFetch } from './api';
@@ -55,6 +56,45 @@ export async function createDevice(
     throw new Error(
       message ??
         'No se pudo registrar el equipo',
+    );
+  }
+
+  return response.json() as Promise<Device>;
+}
+
+export async function updateDevice(
+  id: string,
+  input: UpdateDeviceInput,
+): Promise<Device> {
+  const response = await apiFetch(
+    `${API_URL}/devices/${id}`,
+    {
+      method: 'PATCH',
+
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+
+      body: JSON.stringify(input),
+    },
+  );
+
+  if (!response.ok) {
+    const data =
+      (await response.json()) as {
+        message?: string | string[];
+      };
+
+    const message = Array.isArray(
+      data.message,
+    )
+      ? data.message.join(', ')
+      : data.message;
+
+    throw new Error(
+      message ??
+        'No se pudo actualizar el equipo',
     );
   }
 
