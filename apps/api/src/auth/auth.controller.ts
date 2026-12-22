@@ -38,6 +38,9 @@ export class AuthController {
   ) {}
 
   @Public()
+  @UseGuards(
+    ThrottlerBehindProxyGuard,
+  )
   @Post('setup')
   setup(
     @Body()

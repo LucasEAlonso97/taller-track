@@ -146,7 +146,7 @@ export async function addRepairInternalNote(
 }
 export interface UpdateRepairQuoteInput {
   amount: number;
-  description?: string;
+  description?: string | null;
 }
 
 export async function addRepairPhotos(

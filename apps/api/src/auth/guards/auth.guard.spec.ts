@@ -293,4 +293,41 @@ const usersServiceMock = {
       );
     },
   );
+
+  it(
+    'does not turn a database failure into an unauthorized error',
+    async () => {
+      const {
+        context,
+      } = createContext(
+        'Bearer valid-token',
+      );
+
+      const databaseError =
+        new Error(
+          'connection refused',
+        );
+
+      jwtServiceMock
+        .verifyAsync
+        .mockResolvedValue({
+          sub: 'user-1',
+          tokenVersion: 0,
+        });
+
+      usersServiceMock
+        .findById
+        .mockRejectedValue(
+          databaseError,
+        );
+
+      await expect(
+        guard.canActivate(
+          context,
+        ),
+      ).rejects.toBe(
+        databaseError,
+      );
+    },
+  );
 });

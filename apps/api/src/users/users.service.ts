@@ -19,6 +19,8 @@ const scrypt = promisify(
   scryptCallback,
 );
 
+const INITIAL_ADMIN_LOCK_ID = 7_201_001;
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -60,15 +62,6 @@ export class UsersService {
       password: string;
     },
   ) {
-    const userCount =
-      await this.prisma.user.count();
-
-    if (userCount > 0) {
-      throw new ConflictException(
-        'La configuración inicial ya fue realizada.',
-      );
-    }
-
     const email =
       input.email
         .trim()
@@ -79,29 +72,46 @@ export class UsersService {
         input.password,
       );
 
-    return this.prisma.user.create({
-      data: {
-        name:
-          input.name.trim(),
+    return this.prisma.$transaction(
+      async (tx) => {
+        // Serializa los pedidos simultáneos para que
+        // solo se pueda crear un administrador inicial.
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(${INITIAL_ADMIN_LOCK_ID}::bigint)`;
 
-        email,
+        const userCount =
+          await tx.user.count();
 
-        passwordHash,
+        if (userCount > 0) {
+          throw new ConflictException(
+            'La configuración inicial ya fue realizada.',
+          );
+        }
 
-        role:
-          'ADMIN',
+        return tx.user.create({
+          data: {
+            name:
+              input.name.trim(),
+
+            email,
+
+            passwordHash,
+
+            role:
+              'ADMIN',
+          },
+
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            isActive: true,
+            createdAt: true,
+            updatedAt: true,
+          },
+        });
       },
-
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        isActive: true,
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
+    );
   }
 
   async verifyPassword(

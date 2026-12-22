@@ -19,4 +19,9 @@ export class SetupDto {
   @MinLength(8)
   @MaxLength(128)
   password!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  setupKey!: string;
 }

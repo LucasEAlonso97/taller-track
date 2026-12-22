@@ -28,10 +28,10 @@ export class UpdateClientDto {
   @IsOptional()
   @IsEmail()
   @MaxLength(150)
-  email?: string;
+  email?: string | null;
 
   @IsOptional()
   @IsString()
   @MaxLength(500)
-  notes?: string;
+  notes?: string | null;
 }

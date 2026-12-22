@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
 
@@ -674,6 +675,56 @@ describe('RepairOrdersService', () => {
           ),
         ).rejects.toThrow(
           NotFoundException,
+        );
+
+        expect(
+          prismaMock.$transaction,
+        ).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  describe('closed orders', () => {
+    it.each([
+      RepairStatus.DELIVERED,
+      RepairStatus.CANCELLED,
+    ])(
+      'rejects quote changes when the repair is %s',
+      async (status) => {
+        prismaMock
+          .repairOrder
+          .findUnique
+          .mockResolvedValue({
+            id: 'repair-1',
+            status,
+            quote: {
+              id: 'quote-1',
+            },
+          });
+
+        await expect(
+          service.updateQuote(
+            'repair-1',
+            {
+              amount: 100,
+            },
+            'user-1',
+          ),
+        ).rejects.toThrow(
+          BadRequestException,
+        );
+
+        await expect(
+          service.updateQuoteStatus(
+            'repair-1',
+            {
+              status:
+                QuoteStatus.APPROVED,
+            },
+            'user-1',
+          ),
+        ).rejects.toThrow(
+          BadRequestException,
         );
 
         expect(

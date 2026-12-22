@@ -542,7 +542,7 @@ export function RepairOrdersPanel({
             description:
               quoteDescriptionDraft
                 .trim() ||
-              undefined,
+              null,
           },
         );
 
@@ -924,6 +924,14 @@ export function RepairOrdersPanel({
                       editingQuoteId ===
                       order.id;
 
+                    // Igual que en la API: hay que reabrir la orden
+                    // antes de tocar su presupuesto.
+                    const isQuoteLocked =
+                      order.status ===
+                        'DELIVERED' ||
+                      order.status ===
+                        'CANCELLED';
+
                     const isSavingQuote =
                       savingQuoteId ===
                       order.id;
@@ -1162,7 +1170,8 @@ export function RepairOrdersPanel({
                               )}
                             </div>
 
-                            {!isEditingQuote && (
+                            {!isEditingQuote &&
+                              !isQuoteLocked && (
                               <button
                                 type="button"
                                 className="diagnosis-edit-button"
@@ -1300,7 +1309,8 @@ export function RepairOrdersPanel({
                                 </p>
                               )}
 
-                              {order.quote
+                              {!isQuoteLocked &&
+                                order.quote
                                 .status ===
                                 'PENDING' && (
                                 <div className="quote-response-actions">

@@ -1,10 +1,17 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
 
+import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+
+import {
+  createHash,
+  timingSafeEqual,
+} from 'node:crypto';
 
 import { UsersService } from '../users/users.service';
 
@@ -17,9 +24,14 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
   ) {}
 
   async setup(input: SetupDto) {
+    this.assertSetupKey(
+      input.setupKey,
+    );
+
     const userCount =
       await this.usersService.count();
 
@@ -30,13 +42,46 @@ export class AuthService {
     }
 
     const user =
-      await this.usersService.createInitialAdmin(
-        input,
-      );
+      await this.usersService.createInitialAdmin({
+        name: input.name,
+        email: input.email,
+        password: input.password,
+      });
 
     return {
       user,
     };
+  }
+
+  private assertSetupKey(
+    providedKey: string,
+  ): void {
+    const expectedKey =
+      this.configService.get<string>(
+        'SETUP_KEY',
+      );
+
+    if (!expectedKey) {
+      throw new ForbiddenException(
+        'La configuración inicial está deshabilitada. Definí SETUP_KEY en el servidor.',
+      );
+    }
+
+    const hash = (value: string) =>
+      createHash('sha256')
+        .update(value)
+        .digest();
+
+    if (
+      !timingSafeEqual(
+        hash(providedKey),
+        hash(expectedKey),
+      )
+    ) {
+      throw new ForbiddenException(
+        'La clave de configuración es incorrecta.',
+      );
+    }
   }
 
   async login(input: LoginDto) {
