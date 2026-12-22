@@ -15,6 +15,8 @@ import {
 
 import { UsersService } from '../users/users.service';
 
+import type { AppRole } from './decorators/roles.decorator';
+
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { SetupDto } from './dto/setup.dto';
@@ -109,13 +111,7 @@ export class AuthService {
     }
 
     const accessToken =
-  await this.jwtService.signAsync({
-    sub: user.id,
-    email: user.email,
-    role: user.role,
-    tokenVersion:
-      user.tokenVersion,
-  });
+      await this.signAccessToken(user);
 
     return {
       accessToken,
@@ -133,15 +129,34 @@ export class AuthService {
     userId: string,
     input: ChangePasswordDto,
   ) {
-    await this.usersService.changePassword(
-      userId,
-      input.currentPassword,
-      input.newPassword,
-    );
+    const user =
+      await this.usersService.changePassword(
+        userId,
+        input.currentPassword,
+        input.newPassword,
+      );
 
     return {
       message:
-        'Contraseña actualizada correctamente.',
+        'Contraseña actualizada. Se cerró la sesión en tus otros dispositivos.',
+
+      accessToken:
+        await this.signAccessToken(user),
     };
+  }
+
+  private signAccessToken(user: {
+    id: string;
+    email: string;
+    role: AppRole;
+    tokenVersion: number;
+  }): Promise<string> {
+    return this.jwtService.signAsync({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      tokenVersion:
+        user.tokenVersion,
+    });
   }
 }

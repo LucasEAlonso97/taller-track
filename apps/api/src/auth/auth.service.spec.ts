@@ -70,7 +70,7 @@ describe('AuthService', () => {
           userId: string,
           currentPassword: string,
           newPassword: string,
-        ) => Promise<void>
+        ) => Promise<unknown>
       >(),
   };
 
@@ -287,12 +287,22 @@ describe('AuthService', () => {
   );
 
   it(
-    'changes password through UsersService',
+    'changes the password and returns a token for the new session version',
     async () => {
       usersServiceMock
         .changePassword
+        .mockResolvedValue({
+          id: 'user-1',
+          email:
+            'lucas@tallertrack.local',
+          role: 'ADMIN',
+          tokenVersion: 4,
+        });
+
+      jwtServiceMock
+        .signAsync
         .mockResolvedValue(
-          undefined,
+          'new-token',
         );
 
       const result =
@@ -315,9 +325,20 @@ describe('AuthService', () => {
         'new-password',
       );
 
+      expect(
+        jwtServiceMock.signAsync,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: 'user-1',
+          tokenVersion: 4,
+        }),
+      );
+
       expect(result).toEqual({
         message:
-          'Contraseña actualizada correctamente.',
+          'Contraseña actualizada. Se cerró la sesión en tus otros dispositivos.',
+        accessToken:
+          'new-token',
       });
     },
   );

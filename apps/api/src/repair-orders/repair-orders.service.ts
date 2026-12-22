@@ -360,8 +360,18 @@ export class RepairOrdersService {
   async addPhotos(
     repairOrderId: string,
     files:
-      Express.Multer.File[],
+      | Express.Multer.File[]
+      | undefined,
   ) {
+    // Si el pedido no es multipart, multer no define files.
+    if (
+      !files?.length
+    ) {
+      throw new BadRequestException(
+        'Tenés que seleccionar al menos una foto.',
+      );
+    }
+
     const repairOrder =
       await this.prisma.repairOrder
         .findUnique({
@@ -393,14 +403,6 @@ export class RepairOrdersService {
     ) {
       throw new BadRequestException(
         'Una reparación puede tener como máximo 6 fotos.',
-      );
-    }
-
-    if (
-      files.length === 0
-    ) {
-      throw new BadRequestException(
-        'Tenés que seleccionar al menos una foto.',
       );
     }
 

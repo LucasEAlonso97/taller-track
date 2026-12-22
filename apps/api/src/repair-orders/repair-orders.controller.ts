@@ -245,7 +245,8 @@ export class RepairOrdersController {
 
     @UploadedFiles()
     files:
-      Express.Multer.File[],
+      | Express.Multer.File[]
+      | undefined,
   ) {
     return this.repairOrdersService
       .addPhotos(

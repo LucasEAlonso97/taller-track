@@ -5,9 +5,11 @@ import type {
 } from '../types/auth';
 
 import {
+  saveAccessToken,
   saveSession,
 } from './auth-storage';
 
+import { getLoginErrorMessage } from '../utils/login-error';
 import { apiFetch } from './api';
 
 const API_URL =
@@ -36,7 +38,9 @@ export async function login(
 
   if (!response.ok) {
     throw new Error(
-      'Email o contraseña incorrectos.',
+      getLoginErrorMessage(
+        response.status,
+      ),
     );
   }
 
@@ -88,5 +92,14 @@ export async function changePassword(
     throw new Error(message);
   }
 
-  return response.json() as Promise<ChangePasswordResponse>;
+  const result =
+    (await response.json()) as ChangePasswordResponse;
+
+  // El cambio invalida el token anterior: con el nuevo
+  // la sesión actual sigue abierta.
+  saveAccessToken(
+    result.accessToken,
+  );
+
+  return result;
 }

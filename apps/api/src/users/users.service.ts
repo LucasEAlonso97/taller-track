@@ -346,7 +346,7 @@ export class UsersService {
     userId: string,
     currentPassword: string,
     newPassword: string,
-  ): Promise<void> {
+  ) {
     const user =
       await this.prisma.user.findUnique({
         where: {
@@ -392,7 +392,7 @@ export class UsersService {
         newPassword,
       );
 
-    await this.prisma.user.update({
+    return this.prisma.user.update({
       where: {
         id:
           userId,
@@ -404,6 +404,13 @@ export class UsersService {
         tokenVersion: {
           increment: 1,
         },
+      },
+
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        tokenVersion: true,
       },
     });
   }
