@@ -3,6 +3,7 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
 import { changePassword } from '../services/auth';
 
 import type {
@@ -16,6 +17,8 @@ interface AccountPanelProps {
 export function AccountPanel({
   currentUser,
 }: AccountPanelProps) {
+  const canEdit = useCanEdit();
+
   const [
     currentPassword,
     setCurrentPassword,
@@ -162,16 +165,18 @@ export function AccountPanel({
               </span>
 
               <strong>
-                {currentUser.role ===
-                'ADMIN'
+                {currentUser.role === 'ADMIN'
                   ? 'Administrador'
-                  : 'Técnico'}
+                  : canEdit
+                    ? 'Técnico'
+                    : 'Solo lectura'}
               </strong>
             </div>
           </div>
         </section>
 
-        <section className="panel">
+        {canEdit && (
+          <section className="panel">
           <div className="panel-header">
             <div>
               <span className="panel-label">
@@ -272,6 +277,7 @@ export function AccountPanel({
             </button>
           </form>
         </section>
+        )}
       </div>
     </>
   );

@@ -1,6 +1,7 @@
 import { apiFetch } from './api';
 
 import type {
+  AssignableRole,
   CreateTechnicianInput,
   ResetTechnicianPasswordInput,
   ResetTechnicianPasswordResponse,
@@ -71,6 +72,40 @@ export async function updateUserStatus(
 
       body: JSON.stringify({
         isActive,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const body = await response
+      .json()
+      .catch(() => null);
+
+    throw new Error(
+      body?.message ??
+        'No se pudo actualizar el usuario.',
+    );
+  }
+
+  return response.json() as Promise<User>;
+}
+
+export async function updateUserRole(
+  userId: string,
+  role: AssignableRole,
+): Promise<User> {
+  const response = await apiFetch(
+    `${API_URL}/users/${userId}/role`,
+    {
+      method: 'PATCH',
+
+      headers: {
+        'Content-Type':
+          'application/json',
+      },
+
+      body: JSON.stringify({
+        role,
       }),
     },
   );

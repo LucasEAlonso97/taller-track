@@ -11,6 +11,7 @@ import {
 import { Roles } from '../auth/decorators/roles.decorator';
 
 import { CreateTechnicianDto } from './dto/create-technician.dto';
+import { UpdateUserRoleDto } from './dto/update-user-role.dto';
 import { UpdateUserStatusDto } from './dto/update-user-status.dto';
 
 import { UsersService } from './users.service';
@@ -43,6 +44,17 @@ export class UsersController {
     body: UpdateUserStatusDto,
   ) {
     return this.usersService.updateTechnicianStatus(id, body.isActive);
+  }
+
+  @Patch(':id/role')
+  updateRole(
+    @Param('id', new ParseUUIDPipe())
+    id: string,
+
+    @Body()
+    body: UpdateUserRoleDto,
+  ) {
+    return this.usersService.updateRole(id, body.role);
   }
 
   @Patch(':id/reset-password')

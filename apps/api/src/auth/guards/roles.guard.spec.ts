@@ -20,9 +20,13 @@ describe('RolesGuard', () => {
       jest.fn<() => Array<'ADMIN' | 'TECHNICIAN'> | undefined>(),
   };
 
-  const createContext = (user?: AuthenticatedRequest['user']) => {
+  const createContext = (
+    user?: AuthenticatedRequest['user'],
+    method = 'GET',
+  ) => {
     const request = {
       user,
+      method,
     } as AuthenticatedRequest;
 
     const context = {
@@ -42,6 +46,33 @@ describe('RolesGuard', () => {
     jest.clearAllMocks();
 
     guard = new RolesGuard(reflectorMock as unknown as Reflector);
+  });
+
+  describe('read-only users', () => {
+    const viewer = {
+      sub: 'viewer-1',
+      email: 'demo@tallertrack.local',
+      role: 'VIEWER' as const,
+      tokenVersion: 0,
+    };
+
+    it.each(['POST', 'PATCH', 'PUT', 'DELETE'])('rejects %s', (method) => {
+      reflectorMock.getAllAndOverride.mockReturnValue(undefined);
+
+      expect(() => guard.canActivate(createContext(viewer, method))).toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('allows reading, except on ADMIN routes', () => {
+      reflectorMock.getAllAndOverride.mockReturnValue(undefined);
+      expect(guard.canActivate(createContext(viewer))).toBe(true);
+
+      reflectorMock.getAllAndOverride.mockReturnValue(['ADMIN']);
+      expect(() => guard.canActivate(createContext(viewer))).toThrow(
+        ForbiddenException,
+      );
+    });
   });
 
   it('allows access when no roles are required', () => {

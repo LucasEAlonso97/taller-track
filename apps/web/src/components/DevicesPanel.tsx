@@ -7,6 +7,8 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
+
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { SearchInput } from './SearchInput';
 
@@ -43,6 +45,8 @@ interface DevicesPanelProps {
 export function DevicesPanel({
   canDelete = false,
 }: DevicesPanelProps) {
+  const canEdit = useCanEdit();
+
   const [devices, setDevices] =
     useState<Device[]>([]);
 
@@ -359,7 +363,8 @@ export function DevicesPanel({
       )}
 
       <div className="dashboard-grid">
-        <section
+        {canEdit && (
+          <section
           ref={formRef}
           className="panel"
         >
@@ -566,6 +571,7 @@ export function DevicesPanel({
             </form>
           )}
         </section>
+        )}
 
         <section className="panel">
           <div className="panel-header">
@@ -701,7 +707,8 @@ export function DevicesPanel({
                         </div>
                       )}
 
-                      <button
+                      {canEdit && (
+                        <button
                         type="button"
                         className="secondary-button device-edit-button"
                         onClick={() =>
@@ -712,6 +719,7 @@ export function DevicesPanel({
                       >
                         Editar
                       </button>
+                      )}
 
                       {canDelete && (
                         <div className="repair-danger-zone">

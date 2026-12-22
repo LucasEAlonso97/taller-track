@@ -11,6 +11,8 @@ import { promisify } from 'util';
 
 import { PrismaService } from '../database/prisma.service';
 
+import type { AssignableRole } from './dto/update-user-role.dto';
+
 const scrypt = promisify(scryptCallback);
 
 const INITIAL_ADMIN_LOCK_ID = 7_201_001;
@@ -128,6 +130,7 @@ export class UsersService {
     name: string;
     email: string;
     password: string;
+    role?: AssignableRole;
   }) {
     const email = input.email.trim().toLowerCase();
 
@@ -151,7 +154,7 @@ export class UsersService {
 
         passwordHash,
 
-        role: 'TECHNICIAN',
+        role: input.role ?? 'TECHNICIAN',
       },
 
       select: {
@@ -177,9 +180,9 @@ export class UsersService {
       throw new NotFoundException('No se encontró el usuario.');
     }
 
-    if (user.role !== 'TECHNICIAN') {
+    if (user.role === 'ADMIN') {
       throw new BadRequestException(
-        'Solo se puede modificar el estado de usuarios técnicos.',
+        'No se puede modificar el estado de un administrador.',
       );
     }
 
@@ -191,6 +194,45 @@ export class UsersService {
       data: {
         isActive,
 
+        tokenVersion: {
+          increment: 1,
+        },
+      },
+
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        isActive: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  }
+
+  async updateRole(id: string, role: AssignableRole) {
+    const user = await this.findById(id);
+
+    if (!user) {
+      throw new NotFoundException('No se encontró el usuario.');
+    }
+
+    if (user.role === 'ADMIN') {
+      throw new BadRequestException(
+        'No se puede cambiar el rol de un administrador.',
+      );
+    }
+
+    return this.prisma.user.update({
+      where: {
+        id,
+      },
+
+      data: {
+        role,
+
+        // Vuelve a iniciar sesión, así la pantalla toma el rol nuevo.
         tokenVersion: {
           increment: 1,
         },
@@ -222,9 +264,9 @@ export class UsersService {
       throw new NotFoundException('No se encontró el usuario.');
     }
 
-    if (user.role !== 'TECHNICIAN') {
+    if (user.role === 'ADMIN') {
       throw new BadRequestException(
-        'Solo se puede restablecer la contraseña de usuarios técnicos.',
+        'No se puede restablecer la contraseña de un administrador.',
       );
     }
 

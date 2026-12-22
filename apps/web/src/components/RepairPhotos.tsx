@@ -3,6 +3,8 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
+
 import { AuthenticatedImage } from './AuthenticatedImage';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 
@@ -42,6 +44,8 @@ export function RepairPhotos({
   onOrderUpdated,
   onPhotoDeleted,
 }: RepairPhotosProps) {
+  const canEdit = useCanEdit();
+
   const [
     selectedFiles,
     setSelectedFiles,
@@ -257,7 +261,7 @@ export function RepairPhotos({
         </p>
       )}
 
-      {remainingPhotos > 0 && (
+      {canEdit && remainingPhotos > 0 && (
         <div className="repair-photo-upload">
           <label className="repair-photo-picker">
             Seleccionar fotos
@@ -307,7 +311,7 @@ export function RepairPhotos({
         </div>
       )}
 
-      {remainingPhotos === 0 && (
+      {canEdit && remainingPhotos === 0 && (
         <p className="repair-photo-limit">
           Alcanzaste el máximo de 6
           fotos.

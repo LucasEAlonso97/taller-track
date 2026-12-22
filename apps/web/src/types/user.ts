@@ -1,6 +1,7 @@
 export type UserRole =
   | 'ADMIN'
-  | 'TECHNICIAN';
+  | 'TECHNICIAN'
+  | 'VIEWER';
 
 export interface User {
   id: string;
@@ -12,10 +13,16 @@ export interface User {
   updatedAt: string;
 }
 
+export type AssignableRole = Exclude<
+  UserRole,
+  'ADMIN'
+>;
+
 export interface CreateTechnicianInput {
   name: string;
   email: string;
   password: string;
+  role: AssignableRole;
 }
 
 export interface ResetTechnicianPasswordInput {

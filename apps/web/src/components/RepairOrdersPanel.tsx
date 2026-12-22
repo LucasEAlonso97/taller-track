@@ -6,6 +6,8 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
+
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
 import { EstimatedDateEditor } from './EstimatedDateEditor';
 import { RepairReceipt } from './RepairReceipt';
@@ -85,6 +87,8 @@ export function RepairOrdersPanel({
   initialFilter = 'ALL',
   canDelete = false,
 }: RepairOrdersPanelProps) {
+  const canEdit = useCanEdit();
+
   const listRef = useRef<HTMLElement>(null);
 
   const [orders, setOrders] =
@@ -720,7 +724,8 @@ export function RepairOrdersPanel({
       )}
 
       <div className="dashboard-grid">
-        <section className="panel">
+        {canEdit && (
+          <section className="panel">
           <div className="panel-header">
             <div>
               <span className="panel-label">
@@ -815,6 +820,7 @@ export function RepairOrdersPanel({
             </button>
           </form>
         </section>
+        )}
 
         <section
           ref={listRef} className="panel">
@@ -945,6 +951,7 @@ export function RepairOrdersPanel({
                     // Igual que en la API: hay que reabrir la orden
                     // antes de tocar su presupuesto.
                     const isQuoteLocked =
+                      !canEdit ||
                       order.status ===
                         'DELIVERED' ||
                       order.status ===
@@ -1034,7 +1041,7 @@ export function RepairOrdersPanel({
                               técnico
                             </span>
 
-                            {!isEditingDiagnosis && (
+                            {canEdit && !isEditingDiagnosis && (
                               <button
                                 type="button"
                                 className="diagnosis-edit-button"
@@ -1441,7 +1448,8 @@ export function RepairOrdersPanel({
                           }}
                         />
 
-                        <div className="repair-actions">
+                        {canEdit && (
+                          <div className="repair-actions">
                           <label>
                             Estado
 
@@ -1494,6 +1502,7 @@ export function RepairOrdersPanel({
                             </span>
                           )}
                         </div>
+                        )}
 
                         <div className="history-section">
                           <button

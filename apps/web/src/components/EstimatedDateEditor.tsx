@@ -3,6 +3,7 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
 import { updateEstimatedDate } from '../services/repair-orders';
 
 import type { RepairOrder } from '../types/repair-order';
@@ -28,11 +29,15 @@ export function EstimatedDateEditor({
   const [error, setError] =
     useState<string | null>(null);
 
+  const canEdit = useCanEdit();
+
   const isClosed = [
     'DELIVERED',
     'CANCELLED',
     'UNREPAIRED',
   ].includes(order.status);
+
+  const isLocked = isClosed || !canEdit;
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>,
@@ -124,7 +129,7 @@ export function EstimatedDateEditor({
   }
 
   if (
-    isClosed &&
+    isLocked &&
     !order.estimatedCompletionDate
   ) {
     return null;
@@ -144,7 +149,7 @@ export function EstimatedDateEditor({
           : 'sin fecha'}
       </span>
 
-      {!isClosed && (
+      {!isLocked && (
         <button
           type="button"
           className="diagnosis-edit-button"
