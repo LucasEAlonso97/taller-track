@@ -19,9 +19,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 @Roles('ADMIN')
 @Controller('users')
 export class UsersController {
-  constructor(
-    private readonly usersService: UsersService,
-  ) {}
+  constructor(private readonly usersService: UsersService) {}
 
   @Get()
   findAll() {
@@ -33,9 +31,7 @@ export class UsersController {
     @Body()
     body: CreateTechnicianDto,
   ) {
-    return this.usersService.createTechnician(
-      body,
-    );
+    return this.usersService.createTechnician(body);
   }
 
   @Patch(':id/status')
@@ -46,28 +42,21 @@ export class UsersController {
     @Body()
     body: UpdateUserStatusDto,
   ) {
-    return this.usersService.updateTechnicianStatus(
-      id,
-      body.isActive,
-    );
+    return this.usersService.updateTechnicianStatus(id, body.isActive);
   }
 
   @Patch(':id/reset-password')
-resetPassword(
-  @Param('id', new ParseUUIDPipe())
-  id: string,
+  resetPassword(
+    @Param('id', new ParseUUIDPipe())
+    id: string,
 
-  @Body()
-  body: ResetPasswordDto,
-) {
-  return this.usersService
-    .resetTechnicianPassword(
-      id,
-      body.newPassword,
-    )
-    .then(() => ({
-      message:
-        'Contraseña restablecida correctamente.',
-    }));
-}
+    @Body()
+    body: ResetPasswordDto,
+  ) {
+    return this.usersService
+      .resetTechnicianPassword(id, body.newPassword)
+      .then(() => ({
+        message: 'Contraseña restablecida correctamente.',
+      }));
+  }
 }

@@ -1,27 +1,14 @@
-import {
-  Module,
-} from '@nestjs/common';
+import { Module } from '@nestjs/common';
 
-import {
-  CloudinaryService,
-} from '../storage/cloudinary.service';
+import { CloudinaryService } from '../storage/cloudinary.service';
 
-import {
-  RepairOrdersController,
-} from './repair-orders.controller';
+import { RepairOrdersController } from './repair-orders.controller';
 
-import {
-  RepairOrdersService,
-} from './repair-orders.service';
+import { RepairOrdersService } from './repair-orders.service';
 
 @Module({
-  controllers: [
-    RepairOrdersController,
-  ],
+  controllers: [RepairOrdersController],
 
-  providers: [
-    RepairOrdersService,
-    CloudinaryService,
-  ],
+  providers: [RepairOrdersService, CloudinaryService],
 })
 export class RepairOrdersModule {}

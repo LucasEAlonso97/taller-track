@@ -17,18 +17,14 @@ import { UpdateClientDto } from './dto/update-client.dto';
 
 @Controller('clients')
 export class ClientsController {
-  constructor(
-    private readonly clientsService: ClientsService,
-  ) {}
+  constructor(private readonly clientsService: ClientsService) {}
 
   @Post()
   create(
     @Body()
     createClientDto: CreateClientDto,
   ) {
-    return this.clientsService.create(
-      createClientDto,
-    );
+    return this.clientsService.create(createClientDto);
   }
 
   @Get()
@@ -52,10 +48,7 @@ export class ClientsController {
     @Body()
     updateClientDto: UpdateClientDto,
   ) {
-    return this.clientsService.update(
-      id,
-      updateClientDto,
-    );
+    return this.clientsService.update(id, updateClientDto);
   }
 
   @Roles('ADMIN')

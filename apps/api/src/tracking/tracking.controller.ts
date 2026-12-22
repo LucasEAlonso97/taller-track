@@ -1,18 +1,11 @@
-import {
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-} from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe } from '@nestjs/common';
 
 import { Public } from '../auth/decorators/public.decorator';
 import { TrackingService } from './tracking.service';
 
 @Controller('tracking')
 export class TrackingController {
-  constructor(
-    private readonly trackingService: TrackingService,
-  ) {}
+  constructor(private readonly trackingService: TrackingService) {}
 
   @Public()
   @Get(':token')

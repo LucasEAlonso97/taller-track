@@ -1,26 +1,14 @@
-import {
-  Controller,
-  Get,
-} from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 
-import {
-  Public,
-} from './auth/decorators/public.decorator';
+import { Public } from './auth/decorators/public.decorator';
 
-import {
-  AppService,
-} from './app.service';
+import { AppService } from './app.service';
 
-import type {
-  HealthResponse,
-} from './app.service';
+import type { HealthResponse } from './app.service';
 
 @Controller()
 export class AppController {
-  constructor(
-    private readonly appService:
-      AppService,
-  ) {}
+  constructor(private readonly appService: AppService) {}
 
   @Public()
   @Get('health')

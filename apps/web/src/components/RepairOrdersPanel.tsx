@@ -146,6 +146,8 @@ export function RepairOrdersPanel({
     setRespondingQuoteId,
   ] = useState<string | null>(null);
 
+  const [now, setNow] = useState(0);
+
   const [loading, setLoading] =
     useState(true);
 
@@ -190,6 +192,7 @@ export function RepairOrdersPanel({
           ]);
 
           setOrders(ordersData);
+          setNow(Date.now());
           setDevices(devicesData);
         } catch (error) {
           setError(
@@ -205,16 +208,10 @@ export function RepairOrdersPanel({
     void loadData();
   }, []);
 
-  useEffect(() => {
-    setStatusFilter(initialFilter);
-  }, [initialFilter]);
-
   const filteredOrders = useMemo(() => {
     const query = search
       .trim()
       .toLowerCase();
-
-    const now = Date.now();
 
     const closedStatuses: RepairStatus[] = [
       'DELIVERED',
@@ -296,6 +293,7 @@ export function RepairOrdersPanel({
     orders,
     statusFilter,
     search,
+    now,
   ]);
 
   const handlePhotoDeleted = (

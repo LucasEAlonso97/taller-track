@@ -10,10 +10,8 @@ import {
 
 // A diferencia de IsOptional, rechaza null: se pueden omitir,
 // pero no borrar.
-const isPresent = (
-  _dto: unknown,
-  value: unknown,
-): boolean => value !== undefined;
+const isPresent = (_dto: unknown, value: unknown): boolean =>
+  value !== undefined;
 
 export class UpdateClientDto {
   @ValidateIf(isPresent)

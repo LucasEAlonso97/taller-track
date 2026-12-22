@@ -49,6 +49,10 @@ export function DashboardPanel({
   const [devicesCount, setDevicesCount] =
     useState(0);
 
+  // Momento de la carga, para calcular atrasos sin leer
+  // el reloj durante el render.
+  const [now, setNow] = useState(0);
+
   const [loading, setLoading] =
     useState(true);
 
@@ -74,6 +78,7 @@ export function DashboardPanel({
           setClientsCount(clients.length);
           setDevicesCount(devices.length);
           setOrders(repairOrders);
+          setNow(Date.now());
         } catch (error) {
           setError(
             error instanceof Error
@@ -89,8 +94,6 @@ export function DashboardPanel({
   }, []);
 
   const dashboardData = useMemo(() => {
-    const now = Date.now();
-
     const activeOrders = orders.filter(
       (order) =>
         !closedStatuses.includes(
@@ -138,7 +141,7 @@ export function DashboardPanel({
       stale,
       recentOrders: orders.slice(0, 5),
     };
-  }, [orders]);
+  }, [orders, now]);
 
   if (loading) {
     return (
