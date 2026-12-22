@@ -118,6 +118,19 @@ curl -X POST http://localhost:3000/api/auth/setup \
 
 Si `SETUP_KEY` está vacía, este endpoint queda deshabilitado.
 
+#### Recuperar el acceso del administrador
+
+Si el administrador olvidó su contraseña, corré esto desde `apps/api` en el servidor:
+
+```bash
+npm run build
+npm run admin:reset-password
+```
+
+Muestra una contraseña temporal y cierra las sesiones abiertas de ese usuario. Si hay más de un administrador, agregá el email: `npm run admin:reset-password -- vos@ejemplo.com`.
+
+Si tu hosting no tiene consola, corrélo en tu computadora con `DATABASE_URL` apuntando a la base de producción.
+
 ### Frontend
 
 Copiá `apps/web/.env.example` como `apps/web/.env`.
