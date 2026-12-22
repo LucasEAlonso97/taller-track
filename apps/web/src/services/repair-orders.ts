@@ -158,6 +158,40 @@ export async function updateRepairDiagnosis(
   return response.json() as Promise<RepairOrder>;
 }
 
+export async function updateEstimatedDate(
+  id: string,
+  estimatedCompletionDate: string | null,
+): Promise<RepairOrder> {
+  const response = await apiFetch(
+    `${API_URL}/repair-orders/${id}/estimated-date`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        estimatedCompletionDate,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const data = (await response.json()) as {
+      message?: string | string[];
+    };
+
+    const message = Array.isArray(data.message)
+      ? data.message.join(', ')
+      : data.message;
+
+    throw new Error(
+      message ?? 'No se pudo guardar la fecha estimada',
+    );
+  }
+
+  return response.json() as Promise<RepairOrder>;
+}
+
 export async function addRepairInternalNote(
   repairOrderId: string,
   content: string,

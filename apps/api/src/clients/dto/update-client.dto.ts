@@ -8,10 +8,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 
-// A diferencia de IsOptional, rechaza null: se pueden omitir,
-// pero no borrar.
-const isPresent = (_dto: unknown, value: unknown): boolean =>
-  value !== undefined;
+import { isPresent } from '../../common/is-present';
 
 export class UpdateClientDto {
   @ValidateIf(isPresent)

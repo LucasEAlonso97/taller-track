@@ -24,6 +24,8 @@ import type {
   RepairFilter,
 } from './dto/find-repair-orders.dto';
 
+import type { UpdateEstimatedDateDto } from './dto/update-estimated-date.dto';
+
 import type { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
 import type { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
@@ -613,6 +615,27 @@ export class RepairOrdersService {
           updateRepairDiagnosisDto.estimatedCompletionDate
             ? new Date(updateRepairDiagnosisDto.estimatedCompletionDate)
             : repairOrder.estimatedCompletionDate,
+      },
+
+      include: this.fullOrderInclude,
+    });
+  }
+
+  async updateEstimatedDate(
+    id: string,
+    { estimatedCompletionDate }: UpdateEstimatedDateDto,
+  ) {
+    await this.findOne(id);
+
+    return this.prisma.repairOrder.update({
+      where: {
+        id,
+      },
+
+      data: {
+        estimatedCompletionDate: estimatedCompletionDate
+          ? new Date(estimatedCompletionDate)
+          : null,
       },
 
       include: this.fullOrderInclude,

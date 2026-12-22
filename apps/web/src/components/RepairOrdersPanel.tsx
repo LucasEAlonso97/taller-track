@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import { ConfirmDeleteModal } from './ConfirmDeleteModal';
+import { EstimatedDateEditor } from './EstimatedDateEditor';
 import { RepairReceipt } from './RepairReceipt';
 import { SearchInput } from './SearchInput';
 import { TrackingShareActions } from './TrackingShareActions';
@@ -1421,23 +1422,17 @@ export function RepairOrdersPanel({
   }
 />
 
-                        {order.estimatedCompletionDate && (
-                          <p className="repair-estimated">
-                            Entrega
-                            estimada:{' '}
-                            {new Date(
-                              order.estimatedCompletionDate,
-                            ).toLocaleString(
-                              'es-AR',
-                              {
-                                dateStyle:
-                                  'short',
-                                timeStyle:
-                                  'short',
-                              },
-                            )}
-                          </p>
-                        )}
+                        <EstimatedDateEditor
+                          order={order}
+                          onOrderUpdated={(
+                            updatedOrder,
+                          ) => {
+                            handleOrderUpdated(
+                              updatedOrder,
+                            );
+                            reloadOrders();
+                          }}
+                        />
 
                         <div className="repair-actions">
                           <label>

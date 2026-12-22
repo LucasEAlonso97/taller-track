@@ -493,7 +493,12 @@
 }
 
 .repair-estimated {
-  margin: 12px 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 0;
   color: #6b7280;
   font-size: 13px;
 }
@@ -3232,4 +3237,59 @@ a.secondary-button {
   .receipt-footer {
     break-inside: avoid;
   }
+}
+
+.estimated-date-form {
+  margin-top: 16px;
+  padding: 14px;
+  border: 1px solid #ececec;
+  border-radius: 10px;
+}
+
+.estimated-date-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.estimated-date-form input {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #111827;
+  font: inherit;
+  font-size: 14px;
+}
+
+.estimated-date-form input:focus {
+  outline: none;
+  border-color: #0f4c5c;
+}
+
+.estimated-date-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.estimated-date-actions button,
+.device-edit-button {
+  font-size: 13px;
+}
+
+.estimated-date-hint {
+  margin: 10px 0 0;
+  color: #9ca3af;
+  font-size: 12px;
+}
+
+.device-edit-button {
+  display: block;
+  margin-top: 14px;
 }

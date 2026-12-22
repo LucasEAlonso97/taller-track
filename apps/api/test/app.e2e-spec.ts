@@ -11,6 +11,8 @@ interface CreatedOrder {
   code: string;
   status: string;
   trackingToken: string;
+  deviceId: string;
+  estimatedCompletionDate: string | null;
   deliveredAt: string | null;
 }
 
@@ -137,6 +139,58 @@ describe('TallerTrack (e2e)', () => {
       status: 'RECEIVED',
     });
     expect(JSON.stringify(response.body)).not.toMatch(/Ana|Paz|2345/);
+  });
+
+  it('cambia y quita la fecha estimada, y el cliente la ve', async () => {
+    const order = await createOrder('Espera un repuesto');
+    const date = '2030-01-15T15:00:00.000Z';
+
+    const setDate = (estimatedCompletionDate: unknown) =>
+      send('patch', `/repair-orders/${order.id}/estimated-date`, {
+        estimatedCompletionDate,
+      });
+
+    const trackedDate = async () => {
+      const response = await http().get(`/api/tracking/${order.trackingToken}`);
+
+      return (response.body as CreatedOrder).estimatedCompletionDate;
+    };
+
+    await setDate(date).expect(200);
+    expect(await trackedDate()).toBe(date);
+
+    await setDate('2030-02-31').expect(400);
+    await setDate(undefined).expect(400);
+    expect(await trackedDate()).toBe(date);
+
+    await setDate(null).expect(200);
+    expect(await trackedDate()).toBeNull();
+  });
+
+  it('edita un equipo aunque tenga órdenes', async () => {
+    const order = await createOrder('Teclado roto');
+
+    const edit = (body: object) =>
+      send('patch', `/devices/${order.deviceId}`, body);
+
+    const response = await edit({
+      brand: 'Dell',
+      serialNumber: 'SN-1',
+    }).expect(200);
+
+    expect(response.body).toMatchObject({
+      type: 'Notebook',
+      brand: 'Dell',
+      serialNumber: 'SN-1',
+      client: { firstName: 'Ana' },
+    });
+
+    const cleared = await edit({ serialNumber: null }).expect(200);
+    expect(cleared.body).toMatchObject({ brand: 'Dell', serialNumber: null });
+
+    await edit({ brand: null }).expect(400);
+    await edit({ clientId: order.deviceId }).expect(400);
+    await send('patch', `/devices/${order.id}`, { brand: 'HP' }).expect(404);
   });
 
   describe('listado de órdenes', () => {

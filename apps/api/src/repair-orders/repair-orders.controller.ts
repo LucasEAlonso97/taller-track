@@ -31,6 +31,8 @@ import { CreateRepairOrderDto } from './dto/create-repair-order.dto';
 
 import { FindRepairOrdersDto } from './dto/find-repair-orders.dto';
 
+import { UpdateEstimatedDateDto } from './dto/update-estimated-date.dto';
+
 import { UpdateQuoteStatusDto } from './dto/update-quote-status.dto';
 
 import { UpdateRepairDiagnosisDto } from './dto/update-repair-diagnosis.dto';
@@ -111,6 +113,17 @@ export class RepairOrdersController {
       updateRepairDiagnosisDto,
       request.user!.sub,
     );
+  }
+
+  @Patch(':id/estimated-date')
+  updateEstimatedDate(
+    @Param('id', new ParseUUIDPipe())
+    id: string,
+
+    @Body()
+    body: UpdateEstimatedDateDto,
+  ) {
+    return this.repairOrdersService.updateEstimatedDate(id, body);
   }
 
   @Patch(':id/quote')
