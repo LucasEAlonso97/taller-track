@@ -5,6 +5,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/configure-app';
 import { PrismaService } from './../src/database/prisma.service';
+import { UsersService } from './../src/users/users.service';
 
 interface CreatedOrder {
   id: string;
@@ -415,5 +416,36 @@ describe('TallerTrack (e2e)', () => {
 
     await me(oldToken).expect(401);
     await me(token).expect(200);
+  });
+
+  it('recupera el acceso del administrador con una clave temporal', async () => {
+    const users = app.get(UsersService);
+
+    await expect(users.resetAdminPassword('otro@taller.test')).rejects.toThrow(
+      'No hay un administrador con el email otro@taller.test.',
+    );
+
+    // No sirve para técnicos.
+    await send('post', '/users', {
+      name: 'Técnico',
+      email: 'tecnico@taller.test',
+      password: 'clave-segura-1',
+    }).expect(201);
+    await expect(
+      users.resetAdminPassword('tecnico@taller.test'),
+    ).rejects.toThrow('No hay un administrador');
+
+    const reset = await users.resetAdminPassword();
+
+    expect(reset.email).toBe(admin.email);
+
+    await http()
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(401);
+
+    const login = await http().post('/api/auth/login').send(reset).expect(201);
+
+    token = (login.body as { accessToken: string }).accessToken;
   });
 });

@@ -315,6 +315,66 @@ export class UsersService {
     });
   }
 
+  /**
+   * Para recuperar el acceso desde el servidor. No está expuesto en la API.
+   */
+  async resetAdminPassword(
+    email?: string,
+  ): Promise<{ email: string; password: string }> {
+    const admins = await this.prisma.user.findMany({
+      where: {
+        role: 'ADMIN',
+        email: email?.trim().toLowerCase(),
+      },
+
+      select: {
+        id: true,
+        email: true,
+      },
+    });
+
+    if (admins.length === 0) {
+      throw new NotFoundException(
+        email
+          ? `No hay un administrador con el email ${email}.`
+          : 'Todavía no hay administradores.',
+      );
+    }
+
+    if (admins.length > 1) {
+      throw new BadRequestException(
+        `Hay más de un administrador. Indicá el email: ${admins
+          .map((admin) => admin.email)
+          .join(', ')}`,
+      );
+    }
+
+    const [admin] = admins;
+
+    const password = randomBytes(12).toString('base64url');
+
+    await this.prisma.user.update({
+      where: {
+        id: admin.id,
+      },
+
+      data: {
+        passwordHash: await this.hashPassword(password),
+
+        isActive: true,
+
+        tokenVersion: {
+          increment: 1,
+        },
+      },
+    });
+
+    return {
+      email: admin.email,
+      password,
+    };
+  }
+
   private async hashPassword(password: string): Promise<string> {
     const salt = randomBytes(16).toString('hex');
 
