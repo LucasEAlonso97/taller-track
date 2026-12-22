@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import type { RepairStatus } from '../types/repair-order';
+import { toWhatsAppPhone } from '../utils/whatsapp-phone';
 import { TrackingQrCode } from './TrackingQrCode';
 
 interface TrackingShareActionsProps {
@@ -118,12 +119,14 @@ export function TrackingShareActions({
         getWhatsAppMessage(),
       );
 
-    const normalizedPhone =
-      clientPhone.replace(/\D/g, '');
+    // Si el número no alcanza (por ejemplo, sin código de área),
+    // WhatsApp deja elegir el contacto a mano.
+    const whatsappPhone =
+      toWhatsAppPhone(clientPhone);
 
     const whatsappUrl =
-      normalizedPhone.length > 0
-        ? `https://wa.me/${normalizedPhone}?text=${message}`
+      whatsappPhone
+        ? `https://wa.me/${whatsappPhone}?text=${message}`
         : `https://wa.me/?text=${message}`;
 
     window.open(
