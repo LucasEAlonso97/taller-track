@@ -1,11 +1,6 @@
-import {
-  IsInt,
-  IsOptional,
-  IsString,
-  MaxLength,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsInt, Max, Min } from 'class-validator';
+
+import { OptionalText } from '../../common/text.decorators';
 
 // Máximo que admite la columna INTEGER de Postgres.
 const MAX_QUOTE_AMOUNT = 2_147_483_647;
@@ -18,8 +13,6 @@ export class UpdateRepairQuoteDto {
   })
   amount!: number;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
+  @OptionalText('La descripción', 1000)
   description?: string | null;
 }

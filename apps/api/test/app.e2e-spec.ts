@@ -13,6 +13,7 @@ interface CreatedOrder {
   trackingToken: string;
   deviceId: string;
   estimatedCompletionDate: string | null;
+  statusHistory: { changedBy: { name: string } | null }[];
   deliveredAt: string | null;
 }
 
@@ -193,6 +194,72 @@ describe('TallerTrack (e2e)', () => {
     await send('patch', `/devices/${order.id}`, { brand: 'HP' }).expect(404);
   });
 
+  it('registra quién recibió el equipo', async () => {
+    const order = await createOrder('No carga');
+
+    expect(order.statusHistory).toHaveLength(1);
+    expect(order.statusHistory[0].changedBy?.name).toBe('Admin');
+  });
+
+  it('rechaza textos en blanco y quita espacios sobrantes', async () => {
+    const client = { firstName: 'Eva', lastName: 'Luna', phone: '1123456789' };
+
+    const messages = async (body: object) =>
+      (
+        (await send('post', '/clients', body).expect(400)).body as {
+          message: string[];
+        }
+      ).message;
+
+    expect(await messages({ ...client, firstName: '   ' })).toEqual([
+      'El nombre es obligatorio.',
+    ]);
+    expect(await messages({ lastName: ' L ', phone: '      ' })).toEqual([
+      'El nombre es obligatorio.',
+      'El apellido debe tener al menos 2 caracteres.',
+      'El teléfono es obligatorio.',
+    ]);
+
+    const created = await send('post', '/clients', {
+      ...client,
+      firstName: '  Eva ',
+      email: ' eva@ejemplo.com ',
+      notes: '   ',
+    }).expect(201);
+
+    expect(created.body).toMatchObject({
+      firstName: 'Eva',
+      email: 'eva@ejemplo.com',
+      notes: null,
+    });
+
+    const order = await createOrder('Sin sonido');
+
+    await send('patch', `/devices/${order.deviceId}`, { brand: '  ' }).expect(
+      400,
+    );
+    await send('post', `/repair-orders/${order.id}/notes`, {
+      content: '   ',
+    }).expect(400);
+  });
+
+  it('avisa en español cuando una foto es muy pesada', async () => {
+    const order = await createOrder('Con foto');
+
+    const response = await http()
+      .post(`/api/repair-orders/${order.id}/photos`)
+      .set('Authorization', `Bearer ${token}`)
+      .attach('files', Buffer.alloc(5 * 1024 * 1024 + 1), {
+        filename: 'foto.jpg',
+        contentType: 'image/jpeg',
+      })
+      .expect(413);
+
+    expect(response.body).toMatchObject({
+      message: 'Cada foto puede pesar como máximo 5 MB.',
+    });
+  });
+
   describe('listado de órdenes', () => {
     interface OrderList {
       items: CreatedOrder[];
@@ -296,6 +363,11 @@ describe('TallerTrack (e2e)', () => {
 
       expect(await ids('STALE')).toEqual([stale.id]);
       expect(await ids('OVERDUE')).toEqual([overdue.id]);
+
+      await send('patch', `/repair-orders/${overdue.id}/status`, {
+        status: 'READY_FOR_PICKUP',
+      }).expect(200);
+      expect(await ids('OVERDUE')).toEqual([]);
       expect(await ids('DELIVERED')).toEqual([delivered.id]);
 
       const summary = await http()
@@ -309,8 +381,8 @@ describe('TallerTrack (e2e)', () => {
         total: 6,
         active: 5,
         waitingApproval: 1,
-        readyForPickup: 0,
-        overdue: 1,
+        readyForPickup: 1,
+        overdue: 0,
         stale: 1,
       });
       expect(

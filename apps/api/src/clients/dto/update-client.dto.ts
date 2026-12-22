@@ -1,50 +1,27 @@
-import {
-  IsEmail,
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-  ValidateIf,
-} from 'class-validator';
+import { IsEmail, IsOptional, MaxLength, ValidateIf } from 'class-validator';
 
 import { isPresent } from '../../common/is-present';
+import { OptionalText, RequiredText, Trim } from '../../common/text.decorators';
 
 export class UpdateClientDto {
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
-  @IsNotEmpty({
-    message: 'El nombre es obligatorio.',
-  })
+  @RequiredText({ name: 'El nombre', min: 2, max: 80 })
   firstName?: string;
 
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
-  @IsNotEmpty({
-    message: 'El apellido es obligatorio.',
-  })
+  @RequiredText({ name: 'El apellido', min: 2, max: 80 })
   lastName?: string;
 
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(6)
-  @MaxLength(30)
-  @IsNotEmpty({
-    message: 'El teléfono es obligatorio.',
-  })
+  @RequiredText({ name: 'El teléfono', min: 6, max: 30 })
   phone?: string;
 
+  @Trim()
   @IsOptional()
-  @IsEmail()
+  @IsEmail({}, { message: 'El email no es válido.' })
   @MaxLength(150)
   email?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
+  @OptionalText('Las notas', 500)
   notes?: string | null;
 }

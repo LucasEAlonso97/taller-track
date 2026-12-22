@@ -12,6 +12,7 @@ import {
   Req,
   StreamableFile,
   UploadedFiles,
+  UseFilters,
   UseInterceptors,
 } from '@nestjs/common';
 
@@ -41,6 +42,8 @@ import { UpdateRepairQuoteDto } from './dto/update-repair-quote.dto';
 
 import { UpdateRepairStatusDto } from './dto/update-repair-status.dto';
 
+import { RepairPhotoSizeFilter } from './repair-photo-size.filter';
+
 import { repairPhotoUploadOptions } from './repair-photo-upload.config';
 
 import { RepairOrdersService } from './repair-orders.service';
@@ -53,8 +56,14 @@ export class RepairOrdersController {
   create(
     @Body()
     createRepairOrderDto: CreateRepairOrderDto,
+
+    @Req()
+    request: AuthenticatedRequest,
   ) {
-    return this.repairOrdersService.create(createRepairOrderDto);
+    return this.repairOrdersService.create(
+      createRepairOrderDto,
+      request.user!.sub,
+    );
   }
 
   @Get()
@@ -181,6 +190,7 @@ export class RepairOrdersController {
   }
 
   @Post(':id/photos')
+  @UseFilters(RepairPhotoSizeFilter)
   @UseInterceptors(FilesInterceptor('files', 6, repairPhotoUploadOptions))
   addPhotos(
     @Param('id', new ParseUUIDPipe())

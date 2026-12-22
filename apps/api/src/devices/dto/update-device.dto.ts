@@ -1,54 +1,27 @@
-import {
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-  ValidateIf,
-} from 'class-validator';
+import { ValidateIf } from 'class-validator';
 
 import { isPresent } from '../../common/is-present';
+import { OptionalText, RequiredText } from '../../common/text.decorators';
 
 export class UpdateDeviceDto {
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(2)
-  @MaxLength(50)
-  @IsNotEmpty({
-    message: 'El tipo es obligatorio.',
-  })
+  @RequiredText({ name: 'El tipo', min: 2, max: 50 })
   type?: string;
 
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(2)
-  @MaxLength(80)
-  @IsNotEmpty({
-    message: 'La marca es obligatoria.',
-  })
+  @RequiredText({ name: 'La marca', feminine: true, min: 2, max: 80 })
   brand?: string;
 
   @ValidateIf(isPresent)
-  @IsString()
-  @MinLength(1)
-  @MaxLength(100)
-  @IsNotEmpty({
-    message: 'El modelo es obligatorio.',
-  })
+  @RequiredText({ name: 'El modelo', max: 100 })
   model?: string;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
+  @OptionalText('El número de serie', 100)
   serialNumber?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(300)
+  @OptionalText('El texto de accesorios', 300)
   accessories?: string | null;
 
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
+  @OptionalText('El estado inicial', 500)
   initialCondition?: string | null;
 }

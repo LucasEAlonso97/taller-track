@@ -204,7 +204,7 @@ export class RepairOrdersService {
     };
   }
 
-  async create(createRepairOrderDto: CreateRepairOrderDto) {
+  async create(createRepairOrderDto: CreateRepairOrderDto, userId: string) {
     const device = await this.prisma.device.findUnique({
       where: {
         id: createRepairOrderDto.deviceId,
@@ -243,6 +243,8 @@ export class RepairOrdersService {
           repairOrderId: repairOrder.id,
 
           status: repairOrder.status,
+
+          changedById: userId,
         },
       });
 
@@ -567,7 +569,7 @@ export class RepairOrdersService {
       data: {
         repairOrderId,
 
-        content: content.trim(),
+        content,
 
         createdById: userId,
       },

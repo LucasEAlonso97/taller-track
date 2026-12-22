@@ -24,7 +24,12 @@ export function buildFilterWhere(
   }
 
   if (filter === 'OVERDUE') {
-    return { ...activeOrders, estimatedCompletionDate: { lt: now } };
+    // Una orden lista para retirar ya está terminada:
+    // falta que venga el cliente.
+    return {
+      AND: [activeOrders, { status: { not: RepairStatus.READY_FOR_PICKUP } }],
+      estimatedCompletionDate: { lt: now },
+    };
   }
 
   if (filter === 'STALE') {

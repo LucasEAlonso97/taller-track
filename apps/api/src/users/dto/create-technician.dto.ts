@@ -1,9 +1,9 @@
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
+import { RequiredText } from '../../common/text.decorators';
+
 export class CreateTechnicianDto {
-  @IsString()
-  @MinLength(2)
-  @MaxLength(100)
+  @RequiredText({ name: 'El nombre', min: 2, max: 100 })
   name!: string;
 
   @IsEmail()
