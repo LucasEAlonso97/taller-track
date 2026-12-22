@@ -103,6 +103,31 @@ export interface RepairOrder {
   photos: RepairPhoto[];
 }
 
+export interface RepairOrderList {
+  items: RepairOrder[];
+  total: number;
+  overallTotal: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface RepairSummary {
+  clients: number;
+  devices: number;
+  total: number;
+  active: number;
+  waitingApproval: number;
+  readyForPickup: number;
+  overdue: number;
+  stale: number;
+  recentOrders: (Pick<
+    RepairOrder,
+    'id' | 'code' | 'status'
+  > & {
+    device: Pick<Device, 'brand' | 'model'>;
+  })[];
+}
+
 export interface CreateRepairOrderInput {
   deviceId: string;
   reportedIssue: string;

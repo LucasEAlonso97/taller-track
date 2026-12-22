@@ -2,8 +2,11 @@ import type {
   CreateRepairOrderInput,
   QuoteStatus,
   RepairOrder,
+  RepairOrderList,
   RepairStatus,
+  RepairSummary,
 } from '../types/repair-order';
+import type { RepairFilter } from '../types/repair-filter';
 
 import { apiFetch } from './api';
 
@@ -12,14 +15,50 @@ import { apiFetch } from './api';
 const API_URL =
   import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
-export async function getRepairOrders(): Promise<RepairOrder[]> {
-  const response = await apiFetch(`${API_URL}/repair-orders`);
+export interface RepairOrdersQuery {
+  page: number;
+  filter: RepairFilter;
+  search: string;
+}
+
+export async function getRepairOrders({
+  page,
+  filter,
+  search,
+}: RepairOrdersQuery): Promise<RepairOrderList> {
+  const params = new URLSearchParams({
+    page: String(page),
+  });
+
+  if (filter !== 'ALL') {
+    params.set('filter', filter);
+  }
+
+  if (search) {
+    params.set('search', search);
+  }
+
+  const response = await apiFetch(
+    `${API_URL}/repair-orders?${params}`,
+  );
 
   if (!response.ok) {
     throw new Error('No se pudieron obtener las reparaciones');
   }
 
-  return response.json() as Promise<RepairOrder[]>;
+  return response.json() as Promise<RepairOrderList>;
+}
+
+export async function getRepairSummary(): Promise<RepairSummary> {
+  const response = await apiFetch(
+    `${API_URL}/repair-orders/summary`,
+  );
+
+  if (!response.ok) {
+    throw new Error('No se pudo obtener el resumen del taller');
+  }
+
+  return response.json() as Promise<RepairSummary>;
 }
 
 export async function createRepairOrder(

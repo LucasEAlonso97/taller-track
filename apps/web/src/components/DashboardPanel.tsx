@@ -1,19 +1,15 @@
 import {
   useEffect,
-  useMemo,
   useState,
 } from 'react';
 
-import { getClients } from '../services/clients';
-import { getDevices } from '../services/devices';
-import { getRepairOrders } from '../services/repair-orders';
-import { isStale } from '../utils/repair-activity';
+import { getRepairSummary } from '../services/repair-orders';
 
 import type { RepairFilter } from '../types/repair-filter';
 
 import type {
-  RepairOrder,
   RepairStatus,
+  RepairSummary,
 } from '../types/repair-order';
 
 const statusLabels: Record<RepairStatus, string> = {
@@ -27,12 +23,6 @@ const statusLabels: Record<RepairStatus, string> = {
   UNREPAIRED: 'Sin reparación',
 };
 
-const closedStatuses: RepairStatus[] = [
-  'DELIVERED',
-  'CANCELLED',
-  'UNREPAIRED',
-];
-
 interface DashboardPanelProps {
   onOpenRepairs: (filter: RepairFilter) => void;
 }
@@ -40,21 +30,8 @@ interface DashboardPanelProps {
 export function DashboardPanel({
   onOpenRepairs,
 }: DashboardPanelProps) {
-  const [orders, setOrders] =
-    useState<RepairOrder[]>([]);
-
-  const [clientsCount, setClientsCount] =
-    useState(0);
-
-  const [devicesCount, setDevicesCount] =
-    useState(0);
-
-  // Momento de la carga, para calcular atrasos sin leer
-  // el reloj durante el render.
-  const [now, setNow] = useState(0);
-
-  const [loading, setLoading] =
-    useState(true);
+  const [summary, setSummary] =
+    useState<RepairSummary | null>(null);
 
   const [error, setError] =
     useState<string | null>(null);
@@ -63,93 +40,20 @@ export function DashboardPanel({
     const loadDashboard =
       async (): Promise<void> => {
         try {
-          setError(null);
-
-          const [
-            clients,
-            devices,
-            repairOrders,
-          ] = await Promise.all([
-            getClients(),
-            getDevices(),
-            getRepairOrders(),
-          ]);
-
-          setClientsCount(clients.length);
-          setDevicesCount(devices.length);
-          setOrders(repairOrders);
-          setNow(Date.now());
+          setSummary(
+            await getRepairSummary(),
+          );
         } catch (error) {
           setError(
             error instanceof Error
               ? error.message
               : 'No se pudo cargar el dashboard.',
           );
-        } finally {
-          setLoading(false);
         }
       };
 
     void loadDashboard();
   }, []);
-
-  const dashboardData = useMemo(() => {
-    const activeOrders = orders.filter(
-      (order) =>
-        !closedStatuses.includes(
-          order.status,
-        ),
-    );
-
-    const waitingApproval = orders.filter(
-      (order) =>
-        order.status ===
-        'WAITING_APPROVAL',
-    );
-
-    const readyForPickup = orders.filter(
-      (order) =>
-        order.status ===
-        'READY_FOR_PICKUP',
-    );
-
-    const overdue = activeOrders.filter(
-      (order) => {
-        if (
-          !order.estimatedCompletionDate
-        ) {
-          return false;
-        }
-
-        return (
-          new Date(
-            order.estimatedCompletionDate,
-          ).getTime() < now
-        );
-      },
-    );
-
-    const stale = activeOrders.filter(
-      (order) => isStale(order, now),
-    );
-
-    return {
-      activeOrders,
-      waitingApproval,
-      readyForPickup,
-      overdue,
-      stale,
-      recentOrders: orders.slice(0, 5),
-    };
-  }, [orders, now]);
-
-  if (loading) {
-    return (
-      <div className="panel">
-        <p>Cargando dashboard...</p>
-      </div>
-    );
-  }
 
   if (error) {
     return (
@@ -157,6 +61,14 @@ export function DashboardPanel({
         <p className="error-message">
           {error}
         </p>
+      </div>
+    );
+  }
+
+  if (!summary) {
+    return (
+      <div className="panel">
+        <p>Cargando dashboard...</p>
       </div>
     );
   }
@@ -178,7 +90,7 @@ export function DashboardPanel({
           <span>Clientes</span>
 
           <strong>
-            {clientsCount}
+            {summary.clients}
           </strong>
         </article>
 
@@ -186,7 +98,7 @@ export function DashboardPanel({
           <span>Equipos</span>
 
           <strong>
-            {devicesCount}
+            {summary.devices}
           </strong>
         </article>
 
@@ -197,8 +109,7 @@ export function DashboardPanel({
 
           <strong>
             {
-              dashboardData
-                .activeOrders.length
+              summary.active
             }
           </strong>
         </article>
@@ -209,7 +120,7 @@ export function DashboardPanel({
           </span>
 
           <strong>
-            {orders.length}
+            {summary.total}
           </strong>
         </article>
       </div>
@@ -249,9 +160,7 @@ export function DashboardPanel({
 
               <strong>
                 {
-                  dashboardData
-                    .waitingApproval
-                    .length
+                  summary.waitingApproval
                 }
               </strong>
             </div>
@@ -278,9 +187,7 @@ export function DashboardPanel({
 
               <strong>
                 {
-                  dashboardData
-                    .readyForPickup
-                    .length
+                  summary.readyForPickup
                 }
               </strong>
             </div>
@@ -293,8 +200,7 @@ export function DashboardPanel({
           <button
             type="button"
             className={`attention-card ${
-              dashboardData.overdue
-                .length > 0
+              summary.overdue > 0
                 ? 'attention-card-warning'
                 : ''
             }`}
@@ -309,8 +215,7 @@ export function DashboardPanel({
 
               <strong>
                 {
-                  dashboardData
-                    .overdue.length
+                  summary.overdue
                 }
               </strong>
             </div>
@@ -323,8 +228,7 @@ export function DashboardPanel({
           <button
             type="button"
             className={`attention-card ${
-              dashboardData.stale
-                .length > 0
+              summary.stale > 0
                 ? 'attention-card-warning'
                 : ''
             }`}
@@ -339,8 +243,7 @@ export function DashboardPanel({
 
               <strong>
                 {
-                  dashboardData
-                    .stale.length
+                  summary.stale
                 }
               </strong>
             </div>
@@ -366,14 +269,14 @@ export function DashboardPanel({
           </div>
         </div>
 
-        {dashboardData.recentOrders
+        {summary.recentOrders
           .length === 0 ? (
           <p className="empty-state">
             Todavía no hay reparaciones.
           </p>
         ) : (
           <div className="recent-orders">
-            {dashboardData.recentOrders.map(
+            {summary.recentOrders.map(
               (order) => (
                 <article
                   className="recent-order"

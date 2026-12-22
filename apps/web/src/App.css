@@ -477,6 +477,21 @@
   font-size: 13px;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.pagination button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .repair-estimated {
   margin: 12px 0 0;
   color: #6b7280;

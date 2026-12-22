@@ -139,6 +139,142 @@ describe('TallerTrack (e2e)', () => {
     expect(JSON.stringify(response.body)).not.toMatch(/Ana|Paz|2345/);
   });
 
+  describe('listado de órdenes', () => {
+    interface OrderList {
+      items: CreatedOrder[];
+      total: number;
+      overallTotal: number;
+    }
+
+    const list = async (query: Record<string, string | number>) => {
+      const response = await http()
+        .get('/api/repair-orders')
+        .query(query)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      return response.body as OrderList;
+    };
+
+    const daysAgo = (days: number) =>
+      new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
+    const age = (id: string, data: object = {}) =>
+      app.get(PrismaService).repairOrder.update({
+        where: { id },
+        data: { updatedAt: daysAgo(5), ...data },
+      });
+
+    beforeEach(async () => {
+      await app.get(PrismaService).$executeRaw`TRUNCATE "Client" CASCADE`;
+    });
+
+    it('pagina sin repetir ni perder órdenes', async () => {
+      const created: string[] = [];
+
+      for (let index = 0; index < 5; index += 1) {
+        created.push((await createOrder(`Falla número ${index}`)).id);
+      }
+
+      const pages = [
+        await list({ page: 1, pageSize: 2 }),
+        await list({ page: 2, pageSize: 2 }),
+        await list({ page: 3, pageSize: 2 }),
+      ];
+
+      expect(pages.map((page) => page.items.length)).toEqual([2, 2, 1]);
+      expect(pages[0].total).toBe(5);
+      expect(
+        pages.flatMap((page) => page.items.map((order) => order.id)),
+      ).toEqual(created.reverse());
+    });
+
+    it('busca por palabras en cliente, equipo y problema', async () => {
+      await createOrder('No enciende');
+      await createOrder('Pantalla rota');
+
+      expect((await list({ search: 'ana PAZ' })).total).toBe(2);
+      expect((await list({ search: 'thinkpad pantalla' })).total).toBe(1);
+      expect((await list({ search: 'inexistente' })).total).toBe(0);
+      expect((await list({ search: '%' })).total).toBe(0);
+      expect((await list({ search: 'pantalla' })).overallTotal).toBe(2);
+    });
+
+    it('filtra atrasadas y sin actualizar, igual que el resumen', async () => {
+      const stale = await createOrder('Sin movimientos');
+      const withNote = await createOrder('Con nota reciente');
+      const withQuote = await createOrder('Con presupuesto reciente');
+      const withPhoto = await createOrder('Con foto reciente');
+      const delivered = await createOrder('Entregada y vieja');
+      const overdue = await createOrder('Atrasada');
+
+      await send('post', `/repair-orders/${withNote.id}/notes`, {
+        content: 'Llamé al cliente',
+      }).expect(201);
+      await send('patch', `/repair-orders/${withQuote.id}/quote`, {
+        amount: 100,
+      }).expect(200);
+      await app.get(PrismaService).repairPhoto.create({
+        data: {
+          repairOrderId: withPhoto.id,
+          storageKey: 'e2e-photo',
+          originalName: 'foto.jpg',
+          mimeType: 'image/jpeg',
+          size: 1,
+        },
+      });
+
+      await age(stale.id);
+      await age(withNote.id);
+      await age(withQuote.id);
+      await age(withPhoto.id);
+      await age(delivered.id, {
+        status: 'DELIVERED',
+        estimatedCompletionDate: daysAgo(2),
+      });
+      await app.get(PrismaService).repairOrder.update({
+        where: { id: overdue.id },
+        data: { estimatedCompletionDate: daysAgo(1) },
+      });
+
+      const ids = async (filter: string) =>
+        (await list({ filter })).items.map((order) => order.id);
+
+      expect(await ids('STALE')).toEqual([stale.id]);
+      expect(await ids('OVERDUE')).toEqual([overdue.id]);
+      expect(await ids('DELIVERED')).toEqual([delivered.id]);
+
+      const summary = await http()
+        .get('/api/repair-orders/summary')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(200);
+
+      expect(summary.body).toMatchObject({
+        clients: 6,
+        devices: 6,
+        total: 6,
+        active: 5,
+        waitingApproval: 1,
+        readyForPickup: 0,
+        overdue: 1,
+        stale: 1,
+      });
+      expect(
+        (summary.body as { recentOrders: unknown[] }).recentOrders,
+      ).toHaveLength(5);
+    });
+
+    it.each([{ page: 0 }, { pageSize: 101 }, { filter: 'OTRO' }])(
+      'rechaza parámetros inválidos: %j',
+      (query) =>
+        http()
+          .get('/api/repair-orders')
+          .query(query)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(400),
+    );
+  });
+
   it('mantiene la sesión al cambiar la contraseña y cierra las demás', async () => {
     const response = await send('patch', '/auth/change-password', {
       currentPassword: admin.password,
