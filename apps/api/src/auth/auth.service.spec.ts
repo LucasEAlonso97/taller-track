@@ -1,7 +1,12 @@
 import {
   ConflictException,
+  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
+
+import {
+  ConfigService,
+} from '@nestjs/config';
 
 import {
   JwtService,
@@ -79,13 +84,39 @@ describe('AuthService', () => {
       >(),
   };
 
+  const configServiceMock = {
+    get:
+      jest.fn<
+        (
+          key: string,
+        ) => string | undefined
+      >(),
+  };
+
+  const setupInput = {
+    name: 'Lucas',
+    email:
+      'lucas@tallertrack.local',
+    password:
+      'TallerTrack123!',
+    setupKey:
+      'clave-de-instalacion',
+  };
+
   beforeEach(() => {
     jest.clearAllMocks();
+
+    configServiceMock
+      .get
+      .mockReturnValue(
+        'clave-de-instalacion',
+      );
 
     authService =
       new AuthService(
         usersServiceMock as never,
         jwtServiceMock as unknown as JwtService,
+        configServiceMock as unknown as ConfigService,
       );
   });
 
@@ -246,13 +277,9 @@ describe('AuthService', () => {
         );
 
       await expect(
-        authService.setup({
-          name: 'Lucas',
-          email:
-            'lucas@tallertrack.local',
-          password:
-            'TallerTrack123!',
-        }),
+        authService.setup(
+          setupInput,
+        ),
       ).rejects.toThrow(
         ConflictException,
       );
@@ -292,6 +319,69 @@ describe('AuthService', () => {
         message:
           'Contraseña actualizada correctamente.',
       });
+    },
+  );
+
+  it(
+    'creates the initial admin with the right setup key',
+    async () => {
+      usersServiceMock
+        .count
+        .mockResolvedValue(0);
+
+      usersServiceMock
+        .createInitialAdmin
+        .mockResolvedValue({
+          id: 'user-1',
+        });
+
+      await expect(
+        authService.setup(
+          setupInput,
+        ),
+      ).resolves.toEqual({
+        user: {
+          id: 'user-1',
+        },
+      });
+
+      expect(
+        usersServiceMock
+          .createInitialAdmin,
+      ).toHaveBeenCalledWith({
+        name: setupInput.name,
+        email: setupInput.email,
+        password:
+          setupInput.password,
+      });
+    },
+  );
+
+  it.each([
+    ['is wrong', 'otra-clave'],
+    ['is not configured', undefined],
+    ['is empty', ''],
+  ])(
+    'rejects setup when the server setup key %s',
+    async (_case, serverKey) => {
+      configServiceMock
+        .get
+        .mockReturnValue(
+          serverKey,
+        );
+
+      await expect(
+        authService.setup(
+          setupInput,
+        ),
+      ).rejects.toThrow(
+        ForbiddenException,
+      );
+
+      expect(
+        usersServiceMock
+          .createInitialAdmin,
+      ).not.toHaveBeenCalled();
     },
   );
 });

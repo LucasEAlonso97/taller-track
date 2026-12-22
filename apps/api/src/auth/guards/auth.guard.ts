@@ -66,50 +66,48 @@ export class AuthGuard
       );
     }
 
+    let payload: AuthUser;
+
     try {
-  const payload =
-    await this.jwtService.verifyAsync<AuthUser>(
-      token,
-    );
+      payload =
+        await this.jwtService.verifyAsync<AuthUser>(
+          token,
+        );
+    } catch {
+      throw new UnauthorizedException(
+        'Token inválido o vencido.',
+      );
+    }
 
-  const user =
-    await this.usersService.findById(
-      payload.sub,
-    );
+    // Fuera del try: si falla la base no es un problema de sesión,
+    // y un 401 haría que el frontend la cierre.
+    const user =
+      await this.usersService.findById(
+        payload.sub,
+      );
 
-  if (!user || !user.isActive) {
-    throw new UnauthorizedException(
-      'El usuario está desactivado.',
-    );
-  }
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException(
+        'El usuario está desactivado.',
+      );
+    }
 
-  if (
-  payload.tokenVersion !==
-  user.tokenVersion
-) {
-  throw new UnauthorizedException(
-    'La sesión ya no es válida.',
-  );
-}
+    if (
+      payload.tokenVersion !==
+      user.tokenVersion
+    ) {
+      throw new UnauthorizedException(
+        'La sesión ya no es válida.',
+      );
+    }
 
-request.user = {
-  sub: user.id,
-  email: user.email,
-  role: user.role,
-  tokenVersion:
-    user.tokenVersion,
-};
-} catch (error) {
-  if (
-    error instanceof UnauthorizedException
-  ) {
-    throw error;
-  }
-
-  throw new UnauthorizedException(
-    'Token inválido o vencido.',
-  );
-}
+    request.user = {
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      tokenVersion:
+        user.tokenVersion,
+    };
 
     return true;
   }

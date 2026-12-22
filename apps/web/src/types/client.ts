@@ -21,6 +21,6 @@ export interface UpdateClientInput {
   firstName?: string;
   lastName?: string;
   phone?: string;
-  email?: string;
-  notes?: string;
+  email?: string | null;
+  notes?: string | null;
 }

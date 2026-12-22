@@ -759,6 +759,21 @@ export class RepairOrdersService {
       });
   }
 
+  private assertQuoteCanChange(
+    status: RepairStatus,
+  ): void {
+    if (
+      status ===
+        RepairStatus.DELIVERED ||
+      status ===
+        RepairStatus.CANCELLED
+    ) {
+      throw new BadRequestException(
+        'No se puede modificar el presupuesto de una orden entregada o cancelada. Cambiá primero el estado de la orden.',
+      );
+    }
+  }
+
   async updateQuote(
     id: string,
 
@@ -784,6 +799,10 @@ export class RepairOrdersService {
         `No se encontró una orden con el id ${id}`,
       );
     }
+
+    this.assertQuoteCanChange(
+      repairOrder.status,
+    );
 
     return this.prisma.$transaction(
       async (tx) => {
@@ -916,6 +935,10 @@ export class RepairOrdersService {
         'La orden todavía no tiene un presupuesto',
       );
     }
+
+    this.assertQuoteCanChange(
+      repairOrder.status,
+    );
 
     const nextRepairStatus =
       updateQuoteStatusDto

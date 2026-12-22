@@ -14,5 +14,5 @@ export class UpdateRepairQuoteDto {
   @IsOptional()
   @IsString()
   @MaxLength(1000)
-  description?: string;
+  description?: string | null;
 }

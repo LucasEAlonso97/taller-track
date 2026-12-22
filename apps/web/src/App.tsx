@@ -60,19 +60,20 @@ const initialForm: CreateClientInput = {
   notes: '',
 };
 
-function App() {
+interface WorkspaceProps {
+  currentUser: AuthUser;
+  onLogout: () => void;
+}
+
+function Workspace({
+  currentUser,
+  onLogout,
+}: WorkspaceProps) {
   const [
     activeSection,
     setActiveSection,
   ] = useState<ActiveSection>(
     'dashboard',
-  );
-
-  const [
-    currentUser,
-    setCurrentUser,
-  ] = useState<AuthUser | null>(
-    () => getStoredUser(),
   );
 
   const [
@@ -145,30 +146,6 @@ function App() {
   ] = useState<string | null>(
     null,
   );
-
-  const handleLogout = (): void => {
-    clearSession();
-    setCurrentUser(null);
-  };
-
-  useEffect(() => {
-    const handleUnauthorized =
-      (): void => {
-        setCurrentUser(null);
-      };
-
-    window.addEventListener(
-      'auth:unauthorized',
-      handleUnauthorized,
-    );
-
-    return () => {
-      window.removeEventListener(
-        'auth:unauthorized',
-        handleUnauthorized,
-      );
-    };
-  }, []);
 
   const filteredClients =
     useMemo(() => {
@@ -381,11 +358,11 @@ function App() {
 
               email:
                 editForm.email ||
-                undefined,
+                null,
 
               notes:
                 editForm.notes ||
-                undefined,
+                null,
             },
           );
 
@@ -511,16 +488,6 @@ function App() {
       null,
     );
   };
-
-  if (!currentUser) {
-    return (
-      <LoginPage
-        onLogin={
-          setCurrentUser
-        }
-      />
-    );
-  }
 
   return (
     <div className="app-shell">
@@ -660,7 +627,7 @@ function App() {
             type="button"
             className="sidebar-logout"
             onClick={
-              handleLogout
+              onLogout
             }
           >
             Cerrar sesión
@@ -1226,6 +1193,59 @@ function App() {
         />
       )}
     </div>
+  );
+}
+
+function App() {
+  const [
+    currentUser,
+    setCurrentUser,
+  ] = useState<AuthUser | null>(
+    () => getStoredUser(),
+  );
+
+  const handleLogout = (): void => {
+    clearSession();
+    setCurrentUser(null);
+  };
+
+  useEffect(() => {
+    const handleUnauthorized =
+      (): void => {
+        setCurrentUser(null);
+      };
+
+    window.addEventListener(
+      'auth:unauthorized',
+      handleUnauthorized,
+    );
+
+    return () => {
+      window.removeEventListener(
+        'auth:unauthorized',
+        handleUnauthorized,
+      );
+    };
+  }, []);
+
+  if (!currentUser) {
+    return (
+      <LoginPage
+        onLogin={
+          setCurrentUser
+        }
+      />
+    );
+  }
+
+  // Se monta recién con la sesión iniciada: así los datos se piden
+  // con el token y no quedan datos del usuario anterior.
+  return (
+    <Workspace
+      key={currentUser.id}
+      currentUser={currentUser}
+      onLogout={handleLogout}
+    />
   );
 }
 

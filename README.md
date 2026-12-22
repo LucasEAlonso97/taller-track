@@ -104,6 +104,18 @@ El backend estará disponible en:
 http://localhost:3000
 ```
 
+#### Primer administrador
+
+Definí `SETUP_KEY` en `apps/api/.env` y, con la API corriendo y la base vacía, creá el usuario:
+
+```bash
+curl -X POST http://localhost:3000/api/auth/setup \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Tu nombre","email":"vos@ejemplo.com","password":"una-contraseña-segura","setupKey":"el valor de SETUP_KEY"}'
+```
+
+Si `SETUP_KEY` está vacía, este endpoint queda deshabilitado.
+
 ### Frontend
 
 ```bash
