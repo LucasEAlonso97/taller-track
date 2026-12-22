@@ -7,6 +7,7 @@ import {
 import { getClients } from '../services/clients';
 import { getDevices } from '../services/devices';
 import { getRepairOrders } from '../services/repair-orders';
+import { isStale } from '../utils/repair-activity';
 
 import type { RepairFilter } from '../types/repair-filter';
 
@@ -90,9 +91,6 @@ export function DashboardPanel({
   const dashboardData = useMemo(() => {
     const now = Date.now();
 
-    const threeDaysInMilliseconds =
-      3 * 24 * 60 * 60 * 1000;
-
     const activeOrders = orders.filter(
       (order) =>
         !closedStatuses.includes(
@@ -129,17 +127,7 @@ export function DashboardPanel({
     );
 
     const stale = activeOrders.filter(
-      (order) => {
-        const updatedAt =
-          new Date(
-            order.updatedAt,
-          ).getTime();
-
-        return (
-          now - updatedAt >=
-          threeDaysInMilliseconds
-        );
-      },
+      (order) => isStale(order, now),
     );
 
     return {

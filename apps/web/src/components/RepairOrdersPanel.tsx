@@ -35,6 +35,7 @@ import type {
 } from '../types/repair-order';
 
 import type { RepairFilter } from '../types/repair-filter';
+import { isStale } from '../utils/repair-activity';
 
 const initialForm: CreateRepairOrderInput = {
   deviceId: '',
@@ -212,9 +213,6 @@ export function RepairOrdersPanel({
 
     const now = Date.now();
 
-    const threeDaysInMilliseconds =
-      3 * 24 * 60 * 60 * 1000;
-
     const closedStatuses: RepairStatus[] = [
       'DELIVERED',
       'CANCELLED',
@@ -247,15 +245,9 @@ export function RepairOrdersPanel({
             order.status,
           );
 
-        const lastUpdate =
-          new Date(
-            order.updatedAt,
-          ).getTime();
-
         matchesFilter =
           isActive &&
-          now - lastUpdate >=
-            threeDaysInMilliseconds;
+          isStale(order, now);
       } else if (
         statusFilter !== 'ALL'
       ) {
