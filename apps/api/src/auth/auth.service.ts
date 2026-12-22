@@ -8,10 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
-import {
-  createHash,
-  timingSafeEqual,
-} from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 
 import { UsersService } from '../users/users.service';
 
@@ -30,38 +27,27 @@ export class AuthService {
   ) {}
 
   async setup(input: SetupDto) {
-    this.assertSetupKey(
-      input.setupKey,
-    );
+    this.assertSetupKey(input.setupKey);
 
-    const userCount =
-      await this.usersService.count();
+    const userCount = await this.usersService.count();
 
     if (userCount > 0) {
-      throw new ConflictException(
-        'La configuración inicial ya fue realizada.',
-      );
+      throw new ConflictException('La configuración inicial ya fue realizada.');
     }
 
-    const user =
-      await this.usersService.createInitialAdmin({
-        name: input.name,
-        email: input.email,
-        password: input.password,
-      });
+    const user = await this.usersService.createInitialAdmin({
+      name: input.name,
+      email: input.email,
+      password: input.password,
+    });
 
     return {
       user,
     };
   }
 
-  private assertSetupKey(
-    providedKey: string,
-  ): void {
-    const expectedKey =
-      this.configService.get<string>(
-        'SETUP_KEY',
-      );
+  private assertSetupKey(providedKey: string): void {
+    const expectedKey = this.configService.get<string>('SETUP_KEY');
 
     if (!expectedKey) {
       throw new ForbiddenException(
@@ -69,49 +55,30 @@ export class AuthService {
       );
     }
 
-    const hash = (value: string) =>
-      createHash('sha256')
-        .update(value)
-        .digest();
+    const hash = (value: string) => createHash('sha256').update(value).digest();
 
-    if (
-      !timingSafeEqual(
-        hash(providedKey),
-        hash(expectedKey),
-      )
-    ) {
-      throw new ForbiddenException(
-        'La clave de configuración es incorrecta.',
-      );
+    if (!timingSafeEqual(hash(providedKey), hash(expectedKey))) {
+      throw new ForbiddenException('La clave de configuración es incorrecta.');
     }
   }
 
   async login(input: LoginDto) {
-    const user =
-      await this.usersService.findByEmail(
-        input.email,
-      );
+    const user = await this.usersService.findByEmail(input.email);
 
     if (!user || !user.isActive) {
-      throw new UnauthorizedException(
-        'Email o contraseña incorrectos.',
-      );
+      throw new UnauthorizedException('Email o contraseña incorrectos.');
     }
 
-    const passwordIsValid =
-      await this.usersService.verifyPassword(
-        input.password,
-        user.passwordHash,
-      );
+    const passwordIsValid = await this.usersService.verifyPassword(
+      input.password,
+      user.passwordHash,
+    );
 
     if (!passwordIsValid) {
-      throw new UnauthorizedException(
-        'Email o contraseña incorrectos.',
-      );
+      throw new UnauthorizedException('Email o contraseña incorrectos.');
     }
 
-    const accessToken =
-      await this.signAccessToken(user);
+    const accessToken = await this.signAccessToken(user);
 
     return {
       accessToken,
@@ -125,23 +92,18 @@ export class AuthService {
     };
   }
 
-  async changePassword(
-    userId: string,
-    input: ChangePasswordDto,
-  ) {
-    const user =
-      await this.usersService.changePassword(
-        userId,
-        input.currentPassword,
-        input.newPassword,
-      );
+  async changePassword(userId: string, input: ChangePasswordDto) {
+    const user = await this.usersService.changePassword(
+      userId,
+      input.currentPassword,
+      input.newPassword,
+    );
 
     return {
       message:
         'Contraseña actualizada. Se cerró la sesión en tus otros dispositivos.',
 
-      accessToken:
-        await this.signAccessToken(user),
+      accessToken: await this.signAccessToken(user),
     };
   }
 
@@ -155,8 +117,7 @@ export class AuthService {
       sub: user.id,
       email: user.email,
       role: user.role,
-      tokenVersion:
-        user.tokenVersion,
+      tokenVersion: user.tokenVersion,
     });
   }
 }

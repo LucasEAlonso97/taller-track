@@ -14,8 +14,7 @@ export class UpdateRepairQuoteDto {
   @IsInt()
   @Min(1)
   @Max(MAX_QUOTE_AMOUNT, {
-    message:
-      'El presupuesto no puede superar los $2.147.483.647.',
+    message: 'El presupuesto no puede superar los $2.147.483.647.',
   })
   amount!: number;
 

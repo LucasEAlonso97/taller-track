@@ -1,16 +1,8 @@
 import { Module } from '@nestjs/common';
-import {
-  ConfigService,
-} from '@nestjs/config';
-import {
-  APP_GUARD,
-} from '@nestjs/core';
-import {
-  JwtModule,
-} from '@nestjs/jwt';
-import {
-  ThrottlerModule,
-} from '@nestjs/throttler';
+import { ConfigService } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 import { UsersModule } from '../users/users.module';
 
@@ -32,30 +24,19 @@ import { RolesGuard } from './guards/roles.guard';
     ]),
 
     JwtModule.registerAsync({
-      inject: [
-        ConfigService,
-      ],
+      inject: [ConfigService],
 
-      useFactory: (
-        configService:
-          ConfigService,
-      ) => ({
-        secret:
-          configService.getOrThrow<string>(
-            'JWT_SECRET',
-          ),
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.getOrThrow<string>('JWT_SECRET'),
 
         signOptions: {
-          expiresIn:
-            60 * 60 * 8,
+          expiresIn: 60 * 60 * 8,
         },
       }),
     }),
   ],
 
-  controllers: [
-    AuthController,
-  ],
+  controllers: [AuthController],
 
   providers: [
     AuthService,
@@ -71,9 +52,6 @@ import { RolesGuard } from './guards/roles.guard';
     },
   ],
 
-  exports: [
-    AuthService,
-    JwtModule,
-  ],
+  exports: [AuthService, JwtModule],
 })
 export class AuthModule {}
