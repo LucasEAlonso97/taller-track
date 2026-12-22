@@ -97,7 +97,7 @@ export function TrackingShareActions({
             ]
           : []),
         '',
-        'Podés consultar el estado desde acá:',
+        'Podés aprobarlo o rechazarlo desde acá:',
         trackingUrl,
       ].join('\n');
     }

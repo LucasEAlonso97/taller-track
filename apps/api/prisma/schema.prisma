@@ -96,6 +96,9 @@ model RepairStatusHistory {
   createdAt     DateTime     @default(now())
   changedById   String?      @db.Uuid
 
+  // La respuesta llegó desde el enlace de seguimiento.
+  changedByClient Boolean @default(false)
+
   repairOrder RepairOrder @relation(fields: [repairOrderId], references: [id], onDelete: Cascade)
   changedBy   User?       @relation(fields: [changedById], references: [id], onDelete: SetNull)
 
@@ -115,6 +118,9 @@ model RepairQuote {
   updatedAt     DateTime    @updatedAt
   updatedById   String?     @db.Uuid
   respondedById String?     @db.Uuid
+
+  // Respondió el cliente desde el enlace de seguimiento.
+  respondedByClient Boolean @default(false)
 
   updatedBy User? @relation("QuoteUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
 

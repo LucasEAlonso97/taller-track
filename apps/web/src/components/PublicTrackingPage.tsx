@@ -4,6 +4,7 @@ import {
 } from 'react';
 
 import { getPublicTracking } from '../services/tracking';
+import { QuoteResponse } from './QuoteResponse';
 
 import type {
   QuoteStatus,
@@ -43,6 +44,9 @@ export function PublicTrackingPage({
     useState(true);
 
   const [error, setError] =
+    useState<string | null>(null);
+
+  const [responseError, setResponseError] =
     useState<string | null>(null);
 
   useEffect(() => {
@@ -287,6 +291,43 @@ export function PublicTrackingPage({
                       tracking.quote.description
                     }
                   </p>
+                )}
+
+                {responseError && (
+                  <p
+                    className="public-quote-error"
+                    role="alert"
+                  >
+                    {responseError}
+                  </p>
+                )}
+
+                {tracking.quote.status ===
+                  'PENDING' &&
+                  tracking.status ===
+                    'WAITING_APPROVAL' && (
+                    <QuoteResponse
+                      token={token}
+                      quote={tracking.quote}
+                      formattedAmount={formatCurrency(
+                        tracking.quote.amount,
+                      )}
+                      onUpdated={setTracking}
+                      onError={setResponseError}
+                    />
+                  )}
+
+                {tracking.quote
+                  .respondedAt && (
+                  <span className="quote-response-date">
+                    Respondido:{' '}
+                    {new Date(
+                      tracking.quote.respondedAt,
+                    ).toLocaleString('es-AR', {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    })}
+                  </span>
                 )}
               </section>
             )}

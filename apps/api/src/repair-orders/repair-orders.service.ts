@@ -300,6 +300,7 @@ export class RepairOrdersService {
       readyForPickup,
       overdue,
       stale,
+      clientResponses,
       recentOrders,
     ] = await Promise.all([
       this.prisma.client.count(),
@@ -310,6 +311,7 @@ export class RepairOrdersService {
       countBy('READY_FOR_PICKUP'),
       countBy('OVERDUE'),
       countBy('STALE'),
+      countBy('CLIENT_RESPONSE'),
 
       this.prisma.repairOrder.findMany({
         select: {
@@ -334,6 +336,7 @@ export class RepairOrdersService {
       readyForPickup,
       overdue,
       stale,
+      clientResponses,
       recentOrders,
     };
   }
@@ -707,6 +710,8 @@ export class RepairOrdersService {
 
           respondedById: null,
 
+          respondedByClient: false,
+
           updatedById: userId,
         },
       });
@@ -787,6 +792,8 @@ export class RepairOrdersService {
           respondedAt: new Date(),
 
           respondedById: userId,
+
+          respondedByClient: false,
         },
       });
 
