@@ -185,27 +185,25 @@ function Workspace({
       clientSearch,
     ]);
 
-  const loadClients =
-    async (): Promise<void> => {
-      try {
-        setError(null);
-
-        const data =
-          await getClients();
-
-        setClients(data);
-      } catch (error) {
-        setError(
-          error instanceof Error
-            ? error.message
-            : 'No se pudieron cargar los clientes.',
-        );
-      } finally {
-        setLoading(false);
-      }
-    };
-
   useEffect(() => {
+    const loadClients =
+      async (): Promise<void> => {
+        try {
+          const data =
+            await getClients();
+
+          setClients(data);
+        } catch (error) {
+          setError(
+            error instanceof Error
+              ? error.message
+              : 'No se pudieron cargar los clientes.',
+          );
+        } finally {
+          setLoading(false);
+        }
+      };
+
     void loadClients();
   }, []);
 
@@ -1148,6 +1146,7 @@ function Workspace({
         {activeSection ===
           'repairs' && (
           <RepairOrdersPanel
+            key={repairFilter}
             initialFilter={
               repairFilter
             }

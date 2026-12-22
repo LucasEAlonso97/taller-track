@@ -55,8 +55,8 @@ describe('RepairOrdersService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
 
-    prismaMock.$transaction.mockImplementation(async (callback) =>
-      callback(txMock),
+    prismaMock.$transaction.mockImplementation(
+      (callback) => callback(txMock) as Promise<unknown>,
     );
 
     service = new RepairOrdersService(

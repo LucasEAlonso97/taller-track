@@ -36,7 +36,12 @@ export class CloudinaryService {
 
         (error, result) => {
           if (error || !result) {
-            reject(error ?? new Error('Cloudinary no devolvió una respuesta.'));
+            reject(
+              new Error(
+                error?.message ?? 'Cloudinary no devolvió una respuesta.',
+                { cause: error },
+              ),
+            );
 
             return;
           }

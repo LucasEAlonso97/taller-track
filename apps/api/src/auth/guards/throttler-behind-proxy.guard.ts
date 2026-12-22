@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
-
 import { ThrottlerGuard } from '@nestjs/throttler';
+import type { Request } from 'express';
 
 @Injectable()
 export class ThrottlerBehindProxyGuard extends ThrottlerGuard {
-  protected async getTracker(req: Record<string, any>): Promise<string> {
-    return req.ips?.length ? req.ips[0] : req.ip;
+  protected getTracker(req: Request): Promise<string> {
+    return Promise.resolve(req.ips[0] ?? req.ip ?? 'unknown');
   }
 }

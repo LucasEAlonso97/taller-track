@@ -6,9 +6,9 @@ Sistema web para gestionar clientes, equipos y órdenes de reparación en taller
 
 TallerTrack centraliza el proceso completo de reparación de un equipo, desde su ingreso al taller hasta la entrega al cliente.
 
-El sistema permitirá registrar clientes y dispositivos, administrar diagnósticos y presupuestos, actualizar el estado de cada reparación y mantener un historial de los cambios realizados.
+El sistema permite registrar clientes y dispositivos, administrar diagnósticos y presupuestos, actualizar el estado de cada reparación y mantener un historial de los cambios realizados.
 
-Los clientes podrán consultar el avance de su reparación mediante un enlace privado, sin necesidad de crear una cuenta.
+Los clientes pueden consultar el avance de su reparación mediante un enlace privado, sin necesidad de crear una cuenta.
 
 ## Problema que resuelve
 
@@ -51,7 +51,7 @@ Listo para retirar
 Entregado
 ```
 
-También se contemplarán los estados `Cancelado` y `Sin reparación`.
+También existen los estados `Cancelado` y `Sin reparación`.
 
 ## Tecnologías
 
@@ -66,16 +66,8 @@ También se contemplarán los estados `Cancelado` y `Sin reparación`.
 - Node.js
 - NestJS
 - TypeScript
-
-### Tecnologías planificadas
-
-- PostgreSQL
-- Prisma ORM
-- Docker
-- Cloudinary
-- TanStack Query
-- React Hook Form
-- Zod
+- PostgreSQL y Prisma ORM
+- Cloudinary para las fotos
 
 ## Estructura del proyecto
 
@@ -84,25 +76,35 @@ taller-track/
 ├── apps/
 │   ├── api/    # API REST desarrollada con NestJS
 │   └── web/    # Aplicación web desarrollada con React
-├── README.md
-└── .gitignore
+├── compose.yaml    # PostgreSQL para desarrollo
+└── README.md
 ```
 
 ## Ejecución local
 
+Necesitás Node.js 24 y Docker.
+
+### Base de datos
+
+Copiá `.env.example` como `.env` en la raíz del proyecto, cambiá la contraseña y levantá PostgreSQL:
+
+```bash
+docker compose up -d
+```
+
 ### Backend
+
+Copiá `apps/api/.env.example` como `apps/api/.env` y completá los valores. `DATABASE_URL` tiene que usar los mismos datos que el `.env` de la raíz.
 
 ```bash
 cd apps/api
 npm install
+npx prisma generate
+npm run db:deploy
 npm run start:dev
 ```
 
-El backend estará disponible en:
-
-```text
-http://localhost:3000
-```
+El backend estará disponible en `http://localhost:3000/api`.
 
 #### Primer administrador
 
@@ -118,36 +120,50 @@ Si `SETUP_KEY` está vacía, este endpoint queda deshabilitado.
 
 ### Frontend
 
+Copiá `apps/web/.env.example` como `apps/web/.env`.
+
 ```bash
 cd apps/web
 npm install
 npm run dev
 ```
 
-El frontend estará disponible en:
+El frontend estará disponible en `http://localhost:5173`.
 
-```text
-http://localhost:5173
+## Tests y lint
+
+En `apps/api` y en `apps/web`:
+
+```bash
+npm run lint
+npm test
 ```
 
-## Estado del proyecto
+En la API, `npm run lint:fix` corrige el formato automáticamente.
 
-Proyecto actualmente en desarrollo.
+Los tests e2e de la API usan una base aparte, que **se vacía en cada corrida**. Por seguridad, su nombre tiene que terminar en `_test`:
 
-### Hitos
+```bash
+docker compose exec postgres createdb -U tallertrack taller_track_test
+```
 
-- [x] Inicialización del frontend con React, Vite y TypeScript.
-- [x] Inicialización del backend con NestJS y TypeScript.
-- [ ] Conexión entre frontend y backend.
-- [ ] Configuración de PostgreSQL y Prisma.
-- [ ] Gestión de clientes.
-- [ ] Gestión de equipos.
-- [ ] Gestión de órdenes de reparación.
-- [ ] Seguimiento público para clientes.
-- [ ] Autenticación y permisos.
-- [ ] Despliegue de la aplicación.
+Después, desde `apps/api`, definí `TEST_DATABASE_URL` con esa base, aplicale las migraciones y corré los tests:
+
+```bash
+export TEST_DATABASE_URL="postgresql://tallertrack:change_me@localhost:5432/taller_track_test?schema=public"
+DATABASE_URL="$TEST_DATABASE_URL" npm run db:deploy
+npm run test:e2e
+```
+
+En PowerShell:
+
+```powershell
+$env:TEST_DATABASE_URL = "postgresql://tallertrack:change_me@localhost:5432/taller_track_test?schema=public"
+$env:DATABASE_URL = $env:TEST_DATABASE_URL
+npm run db:deploy
+npm run test:e2e
+```
 
 ## Autor
 
 Desarrollado por **Lucas Alonso**.
->>>>>>> c7bc846 (chore: initialize TallerTrack frontend and backend)
