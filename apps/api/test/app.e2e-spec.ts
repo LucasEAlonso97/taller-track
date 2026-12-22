@@ -423,6 +423,87 @@ describe('TallerTrack (e2e)', () => {
     });
   });
 
+  it('un usuario de solo lectura ve todo y no puede cambiar nada', async () => {
+    const order = await createOrder('Orden de ejemplo');
+    const demo = { email: 'demo@taller.test', password: 'clave-demo-1' };
+
+    // Se crea como técnico y después se le cambia el rol.
+    const created = await send('post', '/users', {
+      name: 'Demo',
+      ...demo,
+    }).expect(201);
+    const { id, role } = created.body as { id: string; role: string };
+    expect(role).toBe('TECHNICIAN');
+
+    const login = async () =>
+      (
+        (await http().post('/api/auth/login').send(demo).expect(201)).body as {
+          accessToken: string;
+        }
+      ).accessToken;
+
+    const as = (
+      userToken: string,
+      method: 'get' | 'post' | 'patch' | 'delete',
+      path: string,
+      body?: object,
+    ) =>
+      http()
+        [method](`/api${path}`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send(body);
+
+    const oldToken = await login();
+    await send('patch', `/users/${id}/role`, { role: 'VIEWER' }).expect(200);
+    await as(oldToken, 'get', '/clients').expect(401);
+
+    const demoToken = await login();
+
+    for (const path of [
+      '/clients',
+      '/devices',
+      '/repair-orders',
+      '/repair-orders/summary',
+      `/repair-orders/${order.id}`,
+      '/auth/me',
+    ]) {
+      await as(demoToken, 'get', path).expect(200);
+    }
+    await as(demoToken, 'get', '/users').expect(403);
+
+    const orderPath = `/repair-orders/${order.id}`;
+    const changes: ['post' | 'patch' | 'delete', string, object?][] = [
+      ['post', '/clients', { firstName: 'X' }],
+      ['post', '/devices'],
+      ['patch', `/devices/${order.deviceId}`, { brand: 'Otra' }],
+      ['post', '/repair-orders'],
+      ['patch', `${orderPath}/status`, { status: 'DELIVERED' }],
+      ['patch', `${orderPath}/quote`, { amount: 1 }],
+      ['patch', `${orderPath}/estimated-date`],
+      ['post', `${orderPath}/notes`, { content: 'hola' }],
+      ['post', `${orderPath}/photos`],
+      ['delete', orderPath],
+      ['patch', `/users/${id}/role`, { role: 'TECHNICIAN' }],
+      [
+        'patch',
+        '/auth/change-password',
+        { currentPassword: demo.password, newPassword: 'otra-clave-1' },
+      ],
+    ];
+
+    for (const [method, path, body] of changes) {
+      await as(demoToken, method, path, body).expect(403);
+    }
+
+    // El admin no puede perder su rol, ni dar el de admin.
+    const me = await as(token, 'get', '/auth/me').expect(200);
+    const adminId = (me.body as { user: { sub: string } }).user.sub;
+    await send('patch', `/users/${adminId}/role`, { role: 'VIEWER' }).expect(
+      400,
+    );
+    await send('patch', `/users/${id}/role`, { role: 'ADMIN' }).expect(400);
+  });
+
   describe('listado de órdenes', () => {
     interface OrderList {
       items: CreatedOrder[];

@@ -3,6 +3,7 @@ import {
   useState,
 } from 'react';
 
+import { useCanEdit } from '../context/permissions';
 import { addRepairInternalNote } from '../services/repair-orders';
 
 import type {
@@ -23,6 +24,8 @@ export function RepairInternalNotes({
   notes,
   onOrderUpdated,
 }: RepairInternalNotesProps) {
+  const canEdit = useCanEdit();
+
   const [content, setContent] =
     useState('');
 
@@ -84,7 +87,8 @@ export function RepairInternalNotes({
         </span>
       </div>
 
-      <form
+      {canEdit && (
+        <form
         className="internal-note-form"
         onSubmit={(event) => {
           void handleSubmit(event);
@@ -122,6 +126,7 @@ export function RepairInternalNotes({
           </button>
         </div>
       </form>
+      )}
 
       {error && (
         <p className="internal-note-error">

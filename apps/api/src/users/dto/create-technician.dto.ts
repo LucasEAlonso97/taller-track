@@ -1,6 +1,16 @@
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 import { RequiredText } from '../../common/text.decorators';
+
+import { ASSIGNABLE_ROLES } from './update-user-role.dto';
+import type { AssignableRole } from './update-user-role.dto';
 
 export class CreateTechnicianDto {
   @RequiredText({ name: 'El nombre', min: 2, max: 100 })
@@ -14,4 +24,8 @@ export class CreateTechnicianDto {
   @MinLength(8)
   @MaxLength(128)
   password!: string;
+
+  @IsOptional()
+  @IsIn(ASSIGNABLE_ROLES, { message: 'El rol no es válido.' })
+  role?: AssignableRole;
 }

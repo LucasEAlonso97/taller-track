@@ -8,12 +8,21 @@ import {
   createTechnician,
   getUsers,
   resetTechnicianPassword,
+  updateUserRole,
   updateUserStatus,
 } from '../services/users';
 
 import type {
+  AssignableRole,
   User,
+  UserRole,
 } from '../types/user';
+
+const roleLabels: Record<UserRole, string> = {
+  ADMIN: 'Administrador',
+  TECHNICIAN: 'Técnico',
+  VIEWER: 'Solo lectura',
+};
 
 export function UsersPanel() {
   const [users, setUsers] =
@@ -27,6 +36,11 @@ export function UsersPanel() {
 
   const [password, setPassword] =
     useState('');
+
+  const [role, setRole] =
+    useState<AssignableRole>(
+      'TECHNICIAN',
+    );
 
   const [loading, setLoading] =
     useState(true);
@@ -114,6 +128,7 @@ export function UsersPanel() {
           name: name.trim(),
           email: email.trim(),
           password,
+          role,
         });
 
       setUsers(
@@ -126,15 +141,16 @@ export function UsersPanel() {
       setName('');
       setEmail('');
       setPassword('');
+      setRole('TECHNICIAN');
 
       setSuccess(
-        'Técnico creado correctamente.',
+        'Usuario creado correctamente.',
       );
     } catch (error) {
       setError(
         error instanceof Error
           ? error.message
-          : 'No se pudo crear el técnico.',
+          : 'No se pudo crear el usuario.',
       );
     } finally {
       setSaving(false);
@@ -187,6 +203,44 @@ export function UsersPanel() {
         );
       }
     };
+
+  const handleRoleChange = async (
+    user: User,
+  ): Promise<void> => {
+    try {
+      setUpdatingUserId(user.id);
+      setError(null);
+      setSuccess(null);
+
+      const updatedUser =
+        await updateUserRole(
+          user.id,
+          user.role === 'VIEWER'
+            ? 'TECHNICIAN'
+            : 'VIEWER',
+        );
+
+      setUsers((current) =>
+        current.map((item) =>
+          item.id === updatedUser.id
+            ? updatedUser
+            : item,
+        ),
+      );
+
+      setSuccess(
+        `${updatedUser.name} ahora es: ${roleLabels[updatedUser.role]}. Si tenía la sesión abierta, va a tener que volver a entrar.`,
+      );
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : 'No se pudo cambiar el rol.',
+      );
+    } finally {
+      setUpdatingUserId(null);
+    }
+  };
 
   const handleOpenPasswordReset = (
     userId: string,
@@ -326,7 +380,7 @@ export function UsersPanel() {
               </span>
 
               <h3>
-                Nuevo técnico
+                Nuevo usuario
               </h3>
             </div>
           </div>
@@ -397,6 +451,28 @@ export function UsersPanel() {
               />
             </label>
 
+            <label>
+              Permisos
+
+              <select
+                value={role}
+                onChange={(event) =>
+                  setRole(
+                    event.target
+                      .value as AssignableRole,
+                  )
+                }
+              >
+                <option value="TECHNICIAN">
+                  Técnico: trabaja con las órdenes
+                </option>
+
+                <option value="VIEWER">
+                  Solo lectura: mira sin modificar
+                </option>
+              </select>
+            </label>
+
             <button
               type="submit"
               className="primary-button"
@@ -404,7 +480,7 @@ export function UsersPanel() {
             >
               {saving
                 ? 'Creando...'
-                : 'Crear técnico'}
+                : 'Crear usuario'}
             </button>
           </form>
         </section>
@@ -444,10 +520,7 @@ export function UsersPanel() {
                       <span
                         className={`user-role user-role-${user.role.toLowerCase()}`}
                       >
-                        {user.role ===
-                        'ADMIN'
-                          ? 'Administrador'
-                          : 'Técnico'}
+                        {roleLabels[user.role]}
                       </span>
                     </div>
 
@@ -471,9 +544,26 @@ export function UsersPanel() {
                         : 'Desactivado'}
                     </span>
 
-                    {user.role ===
-                      'TECHNICIAN' && (
+                    {user.role !== 'ADMIN' && (
                       <div className="user-actions">
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          disabled={
+                            updatingUserId ===
+                            user.id
+                          }
+                          onClick={() => {
+                            void handleRoleChange(
+                              user,
+                            );
+                          }}
+                        >
+                          {user.role === 'VIEWER'
+                            ? 'Pasar a técnico'
+                            : 'Pasar a solo lectura'}
+                        </button>
+
                         <button
                           type="button"
                           className="secondary-button"
@@ -516,8 +606,7 @@ export function UsersPanel() {
                     )}
                   </div>
 
-                  {user.role ===
-                    'TECHNICIAN' &&
+                  {user.role !== 'ADMIN' &&
                     resetUserId ===
                       user.id && (
                       <form

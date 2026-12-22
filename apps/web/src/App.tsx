@@ -18,6 +18,11 @@ import { SearchInput } from './components/SearchInput';
 import { UsersPanel } from './components/UsersPanel';
 
 import {
+  CanEditContext,
+  useCanEdit,
+} from './context/permissions';
+
+import {
   clearSession,
   getStoredUser,
 } from './services/auth-storage';
@@ -69,6 +74,8 @@ function Workspace({
   currentUser,
   onLogout,
 }: WorkspaceProps) {
+  const canEdit = useCanEdit();
+
   const [
     activeSection,
     setActiveSection,
@@ -614,10 +621,11 @@ function Workspace({
             </strong>
 
             <span>
-              {currentUser.role ===
-              'ADMIN'
+              {currentUser.role === 'ADMIN'
                 ? 'Administrador'
-                : 'Técnico'}
+                : canEdit
+                  ? 'Técnico'
+                  : 'Solo lectura'}
             </span>
           </div>
 
@@ -634,6 +642,13 @@ function Workspace({
       </aside>
 
       <main className="content">
+        {!canEdit && (
+          <p className="read-only-banner">
+            Estás en modo solo lectura: podés
+            ver todo, pero no modificar nada.
+          </p>
+        )}
+
         {activeSection ===
           'dashboard' && (
           <DashboardPanel
@@ -685,7 +700,8 @@ function Workspace({
             )}
 
             <div className="dashboard-grid">
-              <section className="panel">
+              {canEdit && (
+          <section className="panel">
                 <div className="panel-header">
                   <div>
                     <span className="panel-label">
@@ -808,6 +824,7 @@ function Workspace({
                   </button>
                 </form>
               </section>
+        )}
 
               <section className="panel client-list-panel">
                 <div className="panel-header">
@@ -991,6 +1008,10 @@ function Workspace({
                       handleUpdateClient
                     }
                   >
+                    <fieldset
+                      className="plain-fieldset"
+                      disabled={!canEdit}
+                    >
                     <div className="form-row">
                       <label>
                         Nombre
@@ -1085,6 +1106,9 @@ function Workspace({
                       />
                     </label>
 
+                    </fieldset>
+
+                    {canEdit && (
                     <button
                       className="primary-button"
                       type="submit"
@@ -1096,6 +1120,7 @@ function Workspace({
                         ? 'Guardando cambios...'
                         : 'Guardar cambios'}
                     </button>
+                    )}
                   </form>
 
                   {currentUser.role ===
@@ -1240,11 +1265,15 @@ function App() {
   // Se monta recién con la sesión iniciada: así los datos se piden
   // con el token y no quedan datos del usuario anterior.
   return (
-    <Workspace
+    <CanEditContext
+      value={currentUser.role !== 'VIEWER'}
+    >
+      <Workspace
       key={currentUser.id}
       currentUser={currentUser}
       onLogout={handleLogout}
-    />
+      />
+    </CanEditContext>
   );
 }
 

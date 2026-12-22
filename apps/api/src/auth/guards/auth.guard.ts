@@ -10,12 +10,13 @@ import { Reflector } from '@nestjs/core';
 import type { Request } from 'express';
 import { UsersService } from '../../users/users.service';
 
+import type { AppRole } from '../decorators/roles.decorator';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 
 export interface AuthUser {
   sub: string;
   email: string;
-  role: 'ADMIN' | 'TECHNICIAN';
+  role: AppRole;
   tokenVersion: number;
 }
 

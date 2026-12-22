@@ -3337,3 +3337,46 @@ a.secondary-button {
   font-size: 13px;
   line-height: 1.5;
 }
+
+.dashboard-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
+.plain-fieldset {
+  display: contents;
+}
+
+.read-only-banner {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border: 1px solid #b9dbe1;
+  border-radius: 10px;
+  background: #e8f4f6;
+  color: #0f4c5c;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.user-card {
+  flex-wrap: wrap;
+}
+
+.user-card-status {
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.user-actions {
+  flex-wrap: wrap;
+}
+
+.user-actions .secondary-button {
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+.user-role-viewer {
+  background: #f3f4f6;
+  color: #4b5563;
+}
