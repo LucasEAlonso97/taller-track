@@ -40,6 +40,7 @@ export interface RepairStatusHistory {
 
   changedById: string | null;
   changedBy: TraceUser | null;
+  changedByClient: boolean;
 }
 
 export interface RepairQuote {
@@ -57,6 +58,7 @@ export interface RepairQuote {
 
   updatedBy: TraceUser | null;
   respondedBy: TraceUser | null;
+  respondedByClient: boolean;
 }
 
 export interface RepairInternalNote {
@@ -120,6 +122,7 @@ export interface RepairSummary {
   readyForPickup: number;
   overdue: number;
   stale: number;
+  clientResponses: number;
   recentOrders: (Pick<
     RepairOrder,
     'id' | 'code' | 'status'

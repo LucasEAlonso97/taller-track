@@ -1420,7 +1420,7 @@
 .dashboard-attention-grid {
   display: grid;
   grid-template-columns:
-    repeat(4, minmax(0, 1fr));
+    repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -1471,6 +1471,13 @@
 
 .attention-card-warning {
   border-color: #f4c7c3;
+}
+
+@media (max-width: 1400px) {
+  .dashboard-attention-grid {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 1000px) {
@@ -3292,4 +3299,41 @@ a.secondary-button {
 .device-edit-button {
   display: block;
   margin-top: 14px;
+}
+
+.public-quote-response {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.public-quote-response button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+
+.public-quote-confirm {
+  margin-top: 18px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #f3f5f7;
+}
+
+.public-quote-confirm p {
+  margin: 0;
+  color: #111827;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.public-quote-confirm .public-quote-response {
+  margin-top: 14px;
+}
+
+.public-quote-error {
+  margin: 14px 0 0;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.5;
 }

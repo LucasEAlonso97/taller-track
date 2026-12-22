@@ -149,6 +149,31 @@ export function DashboardPanel({
             className="attention-card"
             onClick={() =>
               onOpenRepairs(
+                'CLIENT_RESPONSE',
+              )
+            }
+          >
+            <div>
+              <span className="attention-card-label">
+                Respuestas de clientes
+              </span>
+
+              <strong>
+                {summary.clientResponses}
+              </strong>
+            </div>
+
+            <span className="attention-card-description">
+              Presupuestos respondidos desde el
+              enlace en los últimos 3 días
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="attention-card"
+            onClick={() =>
+              onOpenRepairs(
                 'WAITING_APPROVAL',
               )
             }

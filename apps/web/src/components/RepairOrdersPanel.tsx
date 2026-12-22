@@ -871,6 +871,10 @@ export function RepairOrdersPanel({
               <option value="STALE">
                 Sin actualizar +3 días
               </option>
+
+              <option value="CLIENT_RESPONSE">
+                Respuestas de clientes
+              </option>
             </select>
           </div>
 
@@ -1381,6 +1385,9 @@ export function RepairOrdersPanel({
                                         'short',
                                     },
                                   )}
+                                  {order.quote
+                                    .respondedByClient &&
+                                    ' · por el cliente, desde el enlace'}
                                 </span>
                               )}
                             </div>
@@ -1568,6 +1575,17 @@ export function RepairOrdersPanel({
                                               },
                                             )}
                                           </span>
+
+                                          {historyItem.changedByClient && (
+                                            <small className="timeline-user">
+                                              Por{' '}
+                                              <strong>
+                                                el cliente
+                                              </strong>
+                                              , desde el
+                                              enlace
+                                            </small>
+                                          )}
 
                                           {historyItem.changedBy && (
                                             <small className="timeline-user">

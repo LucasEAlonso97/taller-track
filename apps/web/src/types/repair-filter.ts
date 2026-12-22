@@ -4,4 +4,5 @@ export type RepairFilter =
   | 'ALL'
   | RepairStatus
   | 'OVERDUE'
-  | 'STALE';
+  | 'STALE'
+  | 'CLIENT_RESPONSE';

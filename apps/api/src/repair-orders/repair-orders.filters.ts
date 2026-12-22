@@ -3,7 +3,7 @@ import type { Prisma } from '../generated/prisma/client';
 
 import type { RepairFilter } from './dto/find-repair-orders.dto';
 
-const STALE_AFTER_MS = 3 * 24 * 60 * 60 * 1000;
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
 
 export const activeOrders: Prisma.RepairOrderWhereInput = {
   status: {
@@ -33,7 +33,7 @@ export function buildFilterWhere(
   }
 
   if (filter === 'STALE') {
-    const cutoff = new Date(now.getTime() - STALE_AFTER_MS);
+    const cutoff = new Date(now.getTime() - THREE_DAYS_MS);
 
     // Las notas, las fotos y los cambios de presupuesto no modifican
     // el updatedAt de la orden, así que se tienen en cuenta aparte.
@@ -43,6 +43,16 @@ export function buildFilterWhere(
       OR: [{ quote: null }, { quote: { updatedAt: { lte: cutoff } } }],
       internalNotes: { none: { createdAt: { gt: cutoff } } },
       photos: { none: { createdAt: { gt: cutoff } } },
+    };
+  }
+
+  // Presupuestos que el cliente respondió desde el enlace hace poco.
+  if (filter === 'CLIENT_RESPONSE') {
+    return {
+      quote: {
+        respondedByClient: true,
+        respondedAt: { gte: new Date(now.getTime() - THREE_DAYS_MS) },
+      },
     };
   }
 

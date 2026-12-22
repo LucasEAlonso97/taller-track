@@ -13,7 +13,13 @@ export interface PublicTrackingQuote {
   description: string | null;
   status: QuoteStatus;
   respondedAt: string | null;
+  updatedAt: string;
 }
+
+export type QuoteResponseStatus = Exclude<
+  QuoteStatus,
+  'PENDING'
+>;
 
 export interface PublicTrackingDevice {
   type: string;

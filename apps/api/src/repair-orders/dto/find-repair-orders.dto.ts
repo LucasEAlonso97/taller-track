@@ -15,6 +15,7 @@ export const REPAIR_FILTERS = [
   ...Object.values(RepairStatus),
   'OVERDUE',
   'STALE',
+  'CLIENT_RESPONSE',
 ] as const;
 
 export type RepairFilter = (typeof REPAIR_FILTERS)[number];

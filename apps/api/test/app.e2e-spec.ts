@@ -260,6 +260,168 @@ describe('TallerTrack (e2e)', () => {
     });
   });
 
+  describe('respuesta del cliente desde el enlace', () => {
+    interface Tracking {
+      status: string;
+      quote: { status: string; updatedAt: string };
+    }
+
+    // El límite de intentos es por IP: cada test usa una distinta.
+    let ip = 0;
+
+    beforeEach(() => {
+      ip += 1;
+    });
+
+    const quotedOrder = async (amount = 45000) => {
+      const order = await createOrder('Necesita presupuesto');
+
+      await send('patch', `/repair-orders/${order.id}/quote`, {
+        amount,
+      }).expect(200);
+
+      return order;
+    };
+
+    const track = async (order: CreatedOrder) =>
+      (await http().get(`/api/tracking/${order.trackingToken}`).expect(200))
+        .body as Tracking;
+
+    const respond = (order: CreatedOrder, body: object) =>
+      http()
+        .post(`/api/tracking/${order.trackingToken}/quote-response`)
+        .set('X-Forwarded-For', `10.0.0.${ip}`)
+        .send(body);
+
+    const get = async (path: string) =>
+      (
+        await http()
+          .get(`/api${path}`)
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200)
+      ).body as Record<string, unknown>;
+
+    it.each([
+      ['APPROVED', 'IN_REPAIR'],
+      ['REJECTED', 'UNREPAIRED'],
+    ])('registra %s y pasa la orden a %s', async (status, orderStatus) => {
+      const order = await quotedOrder();
+      const before = (await get('/repair-orders/summary'))
+        .clientResponses as number;
+      const { quote } = await track(order);
+
+      const response = await respond(order, {
+        status,
+        quoteUpdatedAt: quote.updatedAt,
+      }).expect(200);
+
+      expect(response.body).toMatchObject({
+        status: orderStatus,
+        quote: { status },
+      });
+      expect(JSON.stringify(response.body)).not.toMatch(/Ana|Paz|Admin/);
+
+      const saved = await get(`/repair-orders/${order.id}`);
+
+      expect(saved.quote).toMatchObject({
+        respondedByClient: true,
+        respondedBy: null,
+      });
+      expect((saved.statusHistory as unknown[]).at(-1)).toMatchObject({
+        status: orderStatus,
+        changedByClient: true,
+        changedBy: null,
+      });
+      expect((await get('/repair-orders/summary')).clientResponses).toBe(
+        before + 1,
+      );
+    });
+
+    it('no acepta la respuesta a un presupuesto que cambió', async () => {
+      const order = await quotedOrder(100);
+      const { quote } = await track(order);
+
+      await send('patch', `/repair-orders/${order.id}/quote`, {
+        amount: 99000,
+      }).expect(200);
+
+      await respond(order, {
+        status: 'APPROVED',
+        quoteUpdatedAt: quote.updatedAt,
+      }).expect(409);
+
+      expect(await track(order)).toMatchObject({
+        status: 'WAITING_APPROVAL',
+        quote: { status: 'PENDING' },
+      });
+    });
+
+    it('acepta una sola de dos respuestas simultáneas', async () => {
+      const order = await quotedOrder();
+      const { quote } = await track(order);
+      const quoteUpdatedAt = quote.updatedAt;
+
+      const responses = await Promise.all([
+        respond(order, { status: 'APPROVED', quoteUpdatedAt }),
+        respond(order, { status: 'REJECTED', quoteUpdatedAt }),
+      ]);
+
+      expect(responses.map((response) => response.status).sort()).toEqual([
+        200, 409,
+      ]);
+
+      const { statusHistory } = await get(`/repair-orders/${order.id}`);
+      expect(statusHistory).toHaveLength(3);
+    });
+
+    it('no se puede responder si la orden ya no espera aprobación', async () => {
+      const order = await quotedOrder();
+      const { quote } = await track(order);
+
+      await send('patch', `/repair-orders/${order.id}/status`, {
+        status: 'CANCELLED',
+      }).expect(200);
+
+      await respond(order, {
+        status: 'APPROVED',
+        quoteUpdatedAt: quote.updatedAt,
+      }).expect(409);
+      expect((await track(order)).quote.status).toBe('PENDING');
+    });
+
+    it('valida la respuesta y limita los intentos', async () => {
+      const order = await quotedOrder();
+
+      await respond(order, { status: 'PENDING' }).expect(400);
+
+      const statuses: number[] = [];
+
+      for (let index = 0; index < 6; index += 1) {
+        statuses.push((await respond(order, {})).status);
+      }
+
+      expect(statuses.at(-1)).toBe(429);
+    });
+
+    it('si el taller cambia el presupuesto, deja de figurar como respondido', async () => {
+      const order = await quotedOrder();
+      const { quote } = await track(order);
+
+      await respond(order, {
+        status: 'REJECTED',
+        quoteUpdatedAt: quote.updatedAt,
+      }).expect(200);
+      await send('patch', `/repair-orders/${order.id}/quote`, {
+        amount: 30000,
+      }).expect(200);
+
+      expect((await get(`/repair-orders/${order.id}`)).quote).toMatchObject({
+        status: 'PENDING',
+        respondedByClient: false,
+      });
+    });
+  });
+
   describe('listado de órdenes', () => {
     interface OrderList {
       items: CreatedOrder[];
