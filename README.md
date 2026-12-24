@@ -1,57 +1,47 @@
 # TallerTrack
 
-Sistema web para gestionar clientes, equipos y órdenes de reparación en talleres técnicos.
+[![CI](https://github.com/LucasEAlonso97/taller-track/actions/workflows/ci.yml/badge.svg)](https://github.com/LucasEAlonso97/taller-track/actions/workflows/ci.yml)
 
-## Descripción
+Sistema web para talleres técnicos: organiza clientes, equipos y reparaciones, desde el ingreso hasta la entrega. El cliente sigue su reparación y aprueba el presupuesto desde un enlace, sin crear una cuenta.
 
-TallerTrack centraliza el proceso completo de reparación de un equipo, desde su ingreso al taller hasta la entrega al cliente.
+**[Ver la demo](https://tallertrack.onrender.com)** · La primera carga puede tardar hasta un minuto, porque el servidor gratuito se apaga cuando nadie lo usa.
 
-El sistema permite registrar clientes y dispositivos, administrar diagnósticos y presupuestos, actualizar el estado de cada reparación y mantener un historial de los cambios realizados.
+![Panel de inicio con el resumen del taller](docs/inicio.png)
 
-Los clientes pueden consultar el avance de su reparación mediante un enlace privado, sin necesidad de crear una cuenta.
+| Gestión de una reparación | Lo que ve el cliente |
+| --- | --- |
+| <img src="docs/reparacion.png" alt="Orden con diagnóstico y presupuesto" width="560"> | <img src="docs/seguimiento.png" alt="Seguimiento con botones para aprobar o rechazar el presupuesto" width="240"> |
 
 ## Problema que resuelve
 
-Muchos talleres técnicos administran sus reparaciones mediante papel, planillas de cálculo o conversaciones de WhatsApp.
+Muchos talleres se manejan con papel, planillas o conversaciones de WhatsApp. Así se pierde información, no queda claro qué se presupuestó y cada cliente tiene que llamar para saber cómo va su equipo.
 
-Esto puede provocar:
+## Funcionalidades
 
-- Pérdida de información.
-- Falta de seguimiento de los equipos.
-- Confusión sobre presupuestos y pagos.
-- Dificultad para comunicar avances al cliente.
-- Ausencia de un historial de reparaciones.
-
-## Funcionalidades del MVP
-
-- Registro y administración de clientes.
-- Registro de equipos.
-- Creación de órdenes de reparación.
-- Gestión de diagnósticos.
-- Creación y aprobación de presupuestos.
-- Actualización del estado de las reparaciones.
-- Historial de cambios de estado.
-- Registro de fotografías y archivos.
-- Enlace privado de seguimiento para el cliente.
-- Panel de gestión para el taller.
+- **Reparaciones:** diagnóstico, presupuesto, notas internas, fotos, fecha estimada e historial con quién hizo cada cambio.
+- **Seguimiento para el cliente:** enlace privado y código QR, con aprobación o rechazo del presupuesto.
+- **Inicio:** órdenes atrasadas, sin movimiento, listas para retirar y respuestas de clientes.
+- **WhatsApp:** mensaje armado según el estado de la orden.
+- **Comprobante de ingreso** listo para imprimir y firmar.
+- **Búsqueda, filtros y paginación** resueltos en el servidor.
+- **Tres roles:** administrador, técnico y solo lectura.
 
 ## Flujo de una reparación
 
 ```text
-Recibido
-   ↓
-En diagnóstico
-   ↓
-Esperando aprobación
-   ↓
-En reparación
-   ↓
-Listo para retirar
-   ↓
-Entregado
+Recibido → En diagnóstico → Esperando aprobación → En reparación → Listo para retirar → Entregado
 ```
 
 También existen los estados `Cancelado` y `Sin reparación`.
+
+## Decisiones técnicas
+
+- **Aprobación sin pisar datos.** La respuesta del cliente incluye la versión del presupuesto que está viendo. Si el taller lo cambió mientras tanto, o llegan dos respuestas juntas, la API devuelve un conflicto en vez de aprobar algo que el cliente no vio.
+- **Sesiones que se pueden cerrar.** Cada token lleva un número de versión del usuario. Al cambiar la contraseña o el rol, los tokens anteriores dejan de servir.
+- **Solo lectura controlado en un único lugar.** Un guard global rechaza toda escritura de ese rol, así que las rutas nuevas quedan protegidas sin código extra.
+- **Seguimiento público con datos mínimos.** El enlace no incluye nombre, teléfono ni notas internas, y un test lo verifica.
+- **Fotos achicadas en el navegador** antes de subirlas, para que las de celular entren en el límite y suban rápido.
+- **Tests e2e contra PostgreSQL real.** El CI aplica las migraciones y recorre una reparación completa en cada cambio.
 
 ## Tecnologías
 
