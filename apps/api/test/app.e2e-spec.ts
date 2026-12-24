@@ -5,6 +5,7 @@ import request from 'supertest';
 import { AppModule } from './../src/app.module';
 import { configureApp } from './../src/configure-app';
 import { PrismaService } from './../src/database/prisma.service';
+import { seedDemoData } from './../src/demo/demo-seeder';
 import { UsersService } from './../src/users/users.service';
 
 interface CreatedOrder {
@@ -502,6 +503,71 @@ describe('TallerTrack (e2e)', () => {
       400,
     );
     await send('patch', `/users/${id}/role`, { role: 'ADMIN' }).expect(400);
+  });
+
+  describe('datos de ejemplo', () => {
+    const summary = async () =>
+      (
+        await http()
+          .get('/api/repair-orders/summary')
+          .set('Authorization', `Bearer ${token}`)
+          .expect(200)
+      ).body as Record<string, unknown>;
+
+    const expected = {
+      clients: 7,
+      devices: 8,
+      total: 12,
+      active: 9,
+      waitingApproval: 2,
+      readyForPickup: 1,
+      overdue: 1,
+      stale: 1,
+      clientResponses: 2,
+    };
+
+    beforeEach(async () => {
+      await app.get(PrismaService).$executeRaw`TRUNCATE "Client" CASCADE`;
+    });
+
+    it('carga órdenes variadas y se puede repetir para renovarlas', async () => {
+      const prisma = app.get(PrismaService);
+      const lastMonth = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+      await seedDemoData(prisma, { now: lastMonth });
+      expect(await summary()).toMatchObject({ total: 12, clientResponses: 0 });
+
+      await seedDemoData(prisma);
+      expect(await summary()).toMatchObject(expected);
+    });
+
+    it('no toca las órdenes que no son de ejemplo', async () => {
+      const prisma = app.get(PrismaService);
+      const order = await createOrder('Orden real');
+
+      await expect(seedDemoData(prisma)).rejects.toThrow('--force');
+      expect(await summary()).toMatchObject({ total: 1 });
+
+      await seedDemoData(prisma, { force: true });
+      await seedDemoData(prisma, { force: true });
+      expect(await summary()).toMatchObject({ total: 13 });
+
+      const saved = await prisma.repairOrder.findUnique({
+        where: { id: order.id },
+      });
+      expect(saved).toMatchObject({ code: order.code, status: 'RECEIVED' });
+    });
+
+    it('el seguimiento de una orden de ejemplo se puede abrir', async () => {
+      await seedDemoData(app.get(PrismaService));
+
+      await http()
+        .get('/api/tracking/de300000-000f-4000-8000-000000000005')
+        .expect(200)
+        .expect(({ body }) => {
+          expect(body).toMatchObject({ status: 'WAITING_APPROVAL' });
+        });
+    });
   });
 
   describe('listado de órdenes', () => {

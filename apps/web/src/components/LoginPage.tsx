@@ -1,13 +1,16 @@
-import {
-  type FormEvent,
-  useState,
-} from 'react';
+import { useState } from 'react';
 
 import { login } from '../services/auth';
 
 import type {
   AuthUser,
 } from '../types/auth';
+
+const DEMO_EMAIL =
+  import.meta.env.VITE_DEMO_EMAIL;
+
+const DEMO_PASSWORD =
+  import.meta.env.VITE_DEMO_PASSWORD;
 
 interface LoginPageProps {
   onLogin: (user: AuthUser) => void;
@@ -28,18 +31,17 @@ export function LoginPage({
   const [error, setError] =
     useState<string | null>(null);
 
-  const handleSubmit = async (
-    event: FormEvent<HTMLFormElement>,
+  const enter = async (
+    userEmail: string,
+    userPassword: string,
   ): Promise<void> => {
-    event.preventDefault();
-
     try {
       setLoading(true);
       setError(null);
 
       const result = await login(
-        email,
-        password,
+        userEmail,
+        userPassword,
       );
 
       onLogin(result.user);
@@ -245,7 +247,8 @@ export function LoginPage({
           <form
             className="tt-login-form"
             onSubmit={(event) => {
-              void handleSubmit(event);
+              event.preventDefault();
+              void enter(email, password);
             }}
           >
             <label>
@@ -298,6 +301,29 @@ export function LoginPage({
                 : 'Iniciar sesión'}
             </button>
           </form>
+
+          {DEMO_EMAIL && DEMO_PASSWORD && (
+            <div className="tt-login-demo">
+              <button
+                type="button"
+                className="tt-login-demo-button"
+                disabled={loading}
+                onClick={() => {
+                  void enter(
+                    DEMO_EMAIL,
+                    DEMO_PASSWORD,
+                  );
+                }}
+              >
+                Entrar a la demo
+              </button>
+
+              <span>
+                Con datos de ejemplo, sin
+                registrarte.
+              </span>
+            </div>
+          )}
 
           <div className="tt-login-footer">
             <span className="tt-login-security-dot" />

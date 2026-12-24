@@ -3380,3 +3380,93 @@ a.secondary-button {
   background: #f3f4f6;
   color: #4b5563;
 }
+
+.tt-login-demo {
+  display: grid;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 12px;
+  text-align: center;
+}
+
+.tt-login-demo-button {
+  height: 46px;
+  border: 1px solid #155e75;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #155e75;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tt-login-demo-button:hover:not(:disabled) {
+  background: #e8f4f6;
+}
+
+.tt-login-demo-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.server-wake {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.server-wake-notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 480px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: #16191d;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 25%);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.server-wake-spinner {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgb(255 255 255 / 30%);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: server-wake-spin 0.9s linear infinite;
+}
+
+@keyframes server-wake-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .server-wake-spinner {
+    animation-duration: 4s;
+  }
+}
+
+@media print {
+  .server-wake {
+    display: none;
+  }
+}
+
+/* El buscador ya tiene su propio botón para borrar. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
