@@ -143,6 +143,19 @@ npm run dev
 
 El frontend estará disponible en `http://localhost:5173`.
 
+## Demo con datos de ejemplo
+
+Desde `apps/api`, con la base migrada:
+
+```bash
+npm run build
+npm run demo:seed
+```
+
+Carga 12 órdenes en distintos estados. Las fechas son relativas al día en que se corre, así que se puede repetir para renovarlas: vuelve a crear solo las órdenes de ejemplo. Si la base tiene otras órdenes se detiene, salvo que agregues `-- --force`; en ese caso las deja como están.
+
+Para mostrar "Entrar a la demo" en el login, definí `VITE_DEMO_EMAIL` y `VITE_DEMO_PASSWORD` al compilar el frontend. Quedan a la vista de cualquiera, así que usá un usuario de solo lectura.
+
 ## Tests y lint
 
 En `apps/api` y en `apps/web`:
