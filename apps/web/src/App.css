@@ -3465,3 +3465,8 @@ a.secondary-button {
     display: none;
   }
 }
+
+/* El buscador ya tiene su propio botón para borrar. */
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
